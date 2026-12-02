@@ -135,7 +135,7 @@ for(const panel of document.querySelectorAll('[data-feed]:not([data-feed="prices
           const dd=element('dd','');
           if(e[name]) dd.textContent=e[name];
           else if(name==='forecast'&&e.forecastPending){ dd.textContent=tba; dd.className='is-tba'; }
-          else if(name==='previous'&&e.previousUnavailable){ dd.textContent=missing; dd.className='is-missing'; }
+          else if((name==='previous'&&e.previousUnavailable)||(name==='actual'&&e.actualUnavailable)){ dd.textContent=missing; dd.className='is-missing'; }
           else dd.textContent='—';
           if(e[name+'Sub']){ const sub=element('small',e[name+'Sub']); dd.append(sub); }
           item.append(element('dt',label),dd);results.append(item);

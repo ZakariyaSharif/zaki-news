@@ -98,14 +98,20 @@ const publishedMacro=[
   ['09:15','Industrial production (MoM)','Wax-soo-saarka warshadaha (bil kasta)','Fed','−0.4%','+0.1%','+0.7%','https://www.federalreserve.gov/releases/g17/20261117/default.htm']
 ].map(([time,title,so,agency,actual,forecast,previous,source])=>({date:'2026-11-17',time,title,so,agency,actual,forecast,previous,source,forecastSource:pncForecast,importance:'medium'}));
 
-const ffCalendarUrl='https://nfs.faireconomy.media/ff_calendar_thisweek.json';
+const ffCalendarThisUrl='https://nfs.faireconomy.media/ff_calendar_thisweek.json';
+const ffCalendarLastUrl='https://nfs.faireconomy.media/ff_calendar_lastweek.json';
+const ffCalendarNextUrl='https://nfs.faireconomy.media/ff_calendar_nextweek.json';
+const ffCalendarUrl=ffCalendarThisUrl;
+const beaGdpLandingUrl='https://www.bea.gov/data/gdp/gross-domestic-product';
+const beaIncomeLandingUrl='https://www.bea.gov/data/income-saving/personal-income';
 const nyFedEffrUrl='https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json';
 const blsSeriesUrl=id=>'https://api.bls.gov/publicAPI/v1/timeseries/data/'+id;
 const calendarValueTtl=60*60*1000;
 let calendarValueCache=null;
+const monthNames=['january','february','march','april','may','june','july','august','september','october','november','december'];
 
 async function calendarFetch(url,type='json',ms=10000){
-  const res=await fetch(url,{headers:{accept:type==='json'?'application/json,text/plain':'text/plain'},signal:AbortSignal.timeout(ms)});
+  const res=await fetch(url,{headers:{accept:type==='json'?'application/json,text/plain':'text/html,text/plain'},signal:AbortSignal.timeout(ms)});
   if(!res.ok) throw Error('unavailable');
   return type==='json'?res.json():res.text();
 }
@@ -175,14 +181,117 @@ function ffEventKind(row){
   if(/Interest Rate Decision|Cash Rate|Official Bank Rate|Main Refinancing Rate/i.test(s)) return 'rate:'+c;
   return '';
 }
-const countryCurrency={US:'USD',CA:'CAD',AU:'AUD',GB:'GBP',EU:'EUR',JP:'JPY',GB:'GBP'};
+const countryCurrency={US:'USD',CA:'CAD',AU:'AUD',GB:'GBP',EU:'EUR',JP:'JPY'};
+
+function htmlToText(html){
+  return String(html||'').replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/\s+/g,' ').trim();
+}
+function gdpReleaseQuarter(date){
+  const y=+String(date).slice(0,4), m=+String(date).slice(5,7);
+  if(m<=3) return {year:y-1,quarter:4};
+  if(m<=6) return {year:y,quarter:1};
+  if(m<=9) return {year:y,quarter:2};
+  return {year:y,quarter:3};
+}
+function gdpEstimateKind(title){
+  if(/third/i.test(title||'')) return 'third';
+  if(/second/i.test(title||'')) return 'second';
+  if(/advance|first estimate/i.test(title||'')) return 'advance';
+  return '';
+}
+function gdpOfficialKey(date,title){
+  const q=gdpReleaseQuarter(date);
+  return q.year+'-Q'+q.quarter+'|'+(gdpEstimateKind(title)||'second');
+}
+function quarterNth(q){ return {1:'1st',2:'2nd',3:'3rd',4:'4th'}[q]; }
+function beaGdpNewsUrl(date,title){
+  const {year,quarter}=gdpReleaseQuarter(date);
+  const est=gdpEstimateKind(title)||'second';
+  const nth=quarterNth(quarter);
+  if(est==='advance') return 'https://www.bea.gov/news/'+year+'/gross-domestic-product-'+nth+'-quarter-'+year+'-advance-estimate';
+  return 'https://www.bea.gov/news/'+year+'/gdp-'+est+'-estimate-and-corporate-profits-'+nth+'-quarter-'+year;
+}
+function beaPceNewsUrlForPeriod(period){
+  const y=+String(period).slice(0,4), m=+String(period).slice(5);
+  if(!y||!m||!monthNames[m-1]) return '';
+  return 'https://www.bea.gov/news/'+y+'/personal-income-and-outlays-'+monthNames[m-1]+'-'+y;
+}
+function parseSignedPercentPhrase(verb,number){
+  if(!number) return /unchanged/i.test(verb||'')?formatPct(0):'';
+  const n=parseFloat(number);
+  if(!Number.isFinite(n)) return '';
+  return formatPct(/decreased|fell|down/i.test(verb||'')?-n:n);
+}
+function parseBeaGdpHtml(html){
+  const facts=[];
+  const re=/field--name-title[^>]*>\s*([^<]+?)\s*<\/div>[\s\S]*?field--name-field-value[^>]*>\s*([^<]+?)\s*<\/div>/gi;
+  let m;
+  while((m=re.exec(html||''))) facts.push({label:m[1].replace(/\s+/g,' ').trim(),value:m[2].replace(/\s+/g,' ').trim()});
+  let actual='',previous='',estimate='',quarter='';
+  for(const row of facts){
+    const q=row.label.match(/^Q([1-4])\s+(\d{4})(?:\s+\((1st|2nd|3rd|Adv)\))?$/i);
+    if(!q) continue;
+    const tag=q[3]?q[3].toLowerCase():'';
+    const est=tag==='adv'||tag==='1st'?'advance':tag==='2nd'?'second':tag==='3rd'?'third':'';
+    const raw=String(row.value).replace(/−/g,'-').match(/([+-])?\s*([0-9]+(?:\.[0-9]+)?)\s*%/);
+    if(!raw) continue;
+    const val=formatPct(parseFloat((raw[1]==='-'?'-':'')+raw[2]));
+    if(!actual){ actual=val; estimate=est; quarter=q[2]+'-Q'+q[1]; }
+    else if(!previous) previous=val;
+  }
+  const text=htmlToText(html);
+  if(!actual){
+    const lead=text.match(/Real gross domestic product \(GDP\)\s+(increased|decreased|was unchanged)(?: at an annual rate of ([0-9.]+) percent)?/i);
+    if(lead) actual=parseSignedPercentPhrase(lead[1],lead[2]);
+  }
+  if(!previous){
+    const prev=text.match(/In the (?:first|second|third|fourth) quarter, real GDP (increased|decreased|was unchanged)(?: ([0-9.]+) percent)?/i);
+    if(prev) previous=parseSignedPercentPhrase(prev[1],prev[2]);
+  }
+  return {actual,previous,estimate,quarter};
+}
+function parseBeaPceHtml(html){
+  const text=htmlToText(html);
+  const mom=text.match(/From the preceding month, the PCE price index for [A-Za-z]+ (increased|decreased|was unchanged)(?: ([0-9.]+) percent)?/i);
+  const yoy=text.match(/From the same month one year ago, the PCE price index for [A-Za-z]+ (increased|decreased|was unchanged)(?: ([0-9.]+) percent)?/i);
+  const income=text.match(/Personal income (increased|decreased|was unchanged)(?: \$[0-9.,]+ billion \(([0-9.]+) percent at a monthly rate\))?/i);
+  const parts=[];
+  const momVal=mom?parseSignedPercentPhrase(mom[1],mom[2]):'';
+  const yoyVal=yoy?parseSignedPercentPhrase(yoy[1],yoy[2]):'';
+  if(momVal) parts.push(momVal+' MoM');
+  if(yoyVal) parts.push(yoyVal+' YoY');
+  const incomeVal=income?parseSignedPercentPhrase(income[1],income[2]):'';
+  return {actual:parts.join(' / '),income:incomeVal?incomeVal+' income':''};
+}
+function indexFfRows(rows,sourceUrl){
+  const map={};
+  if(!Array.isArray(rows)) return {map,ok:false};
+  for(const row of rows){
+    const kind=ffEventKind(row);
+    if(!kind) continue;
+    const day=String(row.date||'').slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    map[day+'|'+kind]={forecast:String(row.forecast||'').trim(),previous:String(row.previous||'').trim(),actual:String(row.actual||'').trim(),title:row.title,country:row.country,source:sourceUrl};
+  }
+  return {map,ok:true};
+}
 
 async function fetchCalendarValuePack(){
   const sources=[];
   const official={payrolls:[],unemp:[],cpiSa:[],cpiNsa:[]};
-  let ffRows=[], fed=null;
+  const bea={gdpByKey:{},pceByMonth:{},gdpLanding:null};
+  let fed=null;
+  const ff={};
+  const addFf=(rows,url)=>{
+    const {map,ok}=indexFfRows(rows,url);
+    if(!ok) return;
+    Object.assign(ff,map);
+    if(!sources.includes('Forex Factory')) sources.push('Forex Factory');
+  };
   const tasks=[
-    calendarFetch(ffCalendarUrl).then(data=>{ ffRows=Array.isArray(data)?data:[]; sources.push('Forex Factory'); }).catch(()=>{}),
+    calendarFetch(ffCalendarThisUrl).then(data=>addFf(data,ffCalendarThisUrl)).catch(()=>{}),
+    calendarFetch(ffCalendarLastUrl).then(data=>addFf(data,ffCalendarLastUrl)).catch(()=>{}),
+    calendarFetch(ffCalendarNextUrl).then(data=>addFf(data,ffCalendarNextUrl)).catch(()=>{}),
     calendarFetch(blsSeriesUrl('CES0000000001')).then(json=>{ official.payrolls=parseBlsSeries(json); if(official.payrolls.length) sources.push('BLS'); }).catch(()=>{}),
     calendarFetch(blsSeriesUrl('LNS14000000')).then(json=>{ official.unemp=parseBlsSeries(json); if(official.unemp.length&&!sources.includes('BLS')) sources.push('BLS'); }).catch(()=>{}),
     calendarFetch(blsSeriesUrl('CUSR0000SA0')).then(json=>{ official.cpiSa=parseBlsSeries(json); if(official.cpiSa.length&&!sources.includes('BLS')) sources.push('BLS'); }).catch(()=>{}),
@@ -193,18 +302,50 @@ async function fetchCalendarValuePack(){
         fed={from:Number(row.targetRateFrom),to:Number(row.targetRateTo),asOf:row.effectiveDate||'',effr:Number(row.percentRate)};
         sources.push('New York Fed');
       }
+    }).catch(()=>{}),
+    calendarFetch(beaGdpLandingUrl,'text').then(html=>{
+      const parsed=parseBeaGdpHtml(html);
+      if(parsed.actual){ bea.gdpLanding=parsed; if(!sources.includes('BEA')) sources.push('BEA'); }
     }).catch(()=>{})
   ];
-  await Promise.all(tasks);
-  const ff={};
-  for(const row of ffRows){
-    const kind=ffEventKind(row);
-    if(!kind) continue;
-    const day=String(row.date||'').slice(0,10);
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
-    ff[day+'|'+kind]={forecast:String(row.forecast||'').trim(),previous:String(row.previous||'').trim(),actual:String(row.actual||'').trim(),title:row.title,country:row.country};
+  const seen=new Set([beaGdpLandingUrl]);
+  const queue=(url,handle)=>{
+    if(!url||seen.has(url)) return;
+    seen.add(url);
+    tasks.push(calendarFetch(url,'text').then(handle).catch(()=>{}));
+  };
+  for(const ev of [...macroDates,...publishedMacro]){
+    const kind=eventValueKind(ev.title);
+    if(kind==='gdp'){
+      queue(beaGdpNewsUrl(ev.date,ev.title),html=>{
+        const parsed=parseBeaGdpHtml(html);
+        if(parsed.actual||parsed.previous){
+          bea.gdpByKey[gdpOfficialKey(ev.date,ev.title)]=parsed;
+          if(!sources.includes('BEA')) sources.push('BEA');
+        }
+      });
+    }
+    if(kind==='pce'){
+      const ref=releaseReferenceMonth(ev.date);
+      const prev=monthAdd(ref,-1);
+      queue(beaPceNewsUrlForPeriod(ref),html=>{
+        const parsed=parseBeaPceHtml(html);
+        if(parsed.actual||parsed.income){
+          bea.pceByMonth[ref]=parsed;
+          if(!sources.includes('BEA')) sources.push('BEA');
+        }
+      });
+      queue(beaPceNewsUrlForPeriod(prev),html=>{
+        const parsed=parseBeaPceHtml(html);
+        if(parsed.actual||parsed.income){
+          bea.pceByMonth[prev]=parsed;
+          if(!sources.includes('BEA')) sources.push('BEA');
+        }
+      });
+    }
   }
-  return {official,ff,fed,sources:[...new Set(sources)],fetchedAt:new Date().toISOString()};
+  await Promise.all(tasks);
+  return {official,ff,fed,bea,sources:[...new Set(sources)],fetchedAt:new Date().toISOString()};
 }
 
 async function loadCalendarValues(){
@@ -215,23 +356,30 @@ async function loadCalendarValues(){
     calendarValueCache={...pack,at:now,stale:false};
     return calendarValueCache;
   }catch{
-    if(calendarValueCache&&(calendarValueCache.official||calendarValueCache.ff)){
+    if(calendarValueCache&&(calendarValueCache.official||calendarValueCache.ff||calendarValueCache.bea)){
       calendarValueCache={...calendarValueCache,stale:true};
       return calendarValueCache;
     }
-    return {official:{payrolls:[],unemp:[],cpiSa:[],cpiNsa:[]},ff:{},fed:null,sources:[],fetchedAt:null,at:0,stale:true,failed:true};
+    return {official:{payrolls:[],unemp:[],cpiSa:[],cpiNsa:[]},ff:{},fed:null,bea:{gdpByKey:{},pceByMonth:{}},sources:[],fetchedAt:null,at:0,stale:true,failed:true};
   }
 }
 
-function applyCalendarValues(event,pack){
+function eventIsPast(event,today){
+  const day=String(event?.date||'');
+  return !!(today&&day&&day<today);
+}
+
+function applyCalendarValues(event,pack,today){
   const e={...event};
   const kind=eventValueKind(e.title);
   const date=e.date;
   const official=pack?.official||{};
   const ff=pack?.ff||{};
+  const bea=pack?.bea||{};
   const fill=(field,value)=>{ if(value&&(e[field]==null||e[field]==='')) e[field]=value; };
   const markForecast=()=>{ if(!e.forecast) e.forecastPending=true; };
   const markPrevious=()=>{ if(!e.previous) e.previousUnavailable=true; };
+  const markActual=()=>{ if(!e.actual&&eventIsPast(e,today)) e.actualUnavailable=true; };
 
   if(kind==='nfp'){
     const ref=releaseReferenceMonth(date);
@@ -242,9 +390,9 @@ function applyCalendarValues(event,pack){
     const uPrev=blsPeriod(official.unemp,prevPeriod);
     const ffN=ff[date+'|nfp']||{};
     const ffU=ff[date+'|nfp-u']||{};
-    fill('actual', actualCh!=null?formatK(actualCh):'');
+    fill('actual', actualCh!=null?formatK(actualCh):(ffN.actual||''));
     fill('previous', prevCh!=null?formatK(prevCh):(ffN.previous||''));
-    if(!e.forecast&&ffN.forecast){ e.forecast=ffN.forecast; e.forecastSource=ffCalendarUrl; }
+    if(!e.forecast&&ffN.forecast){ e.forecast=ffN.forecast; e.forecastSource=ffN.source||ffCalendarUrl; }
     if(uAct) e.actualSub=uAct.value+'%';
     else if(ffU.actual) e.actualSub=ffU.actual;
     if(ffU.forecast) e.forecastSub=ffU.forecast;
@@ -252,6 +400,7 @@ function applyCalendarValues(event,pack){
     else if(ffU.previous) e.previousSub=ffU.previous;
     markForecast();
     markPrevious();
+    markActual();
     return e;
   }
 
@@ -269,14 +418,15 @@ function applyCalendarValues(event,pack){
       const b=yoy!=null?formatPct(yoy)+' YoY':(fallbackYoy||'');
       return [a,b].filter(Boolean).join(' / ');
     };
-    fill('actual', combo(momAct,yoyAct,'',''));
+    fill('actual', combo(momAct,yoyAct,ffM.actual||'',ffY.actual||''));
     fill('previous', combo(momPrev,yoyPrev,ffM.previous,ffY.previous));
     if(!e.forecast){
       const f=combo(null,null,ffM.forecast,ffY.forecast);
-      if(f){ e.forecast=f; e.forecastSource=ffCalendarUrl; }
+      if(f){ e.forecast=f; e.forecastSource=ffM.source||ffY.source||ffCalendarUrl; }
     }
     markForecast();
     markPrevious();
+    markActual();
     return e;
   }
 
@@ -284,25 +434,47 @@ function applyCalendarValues(event,pack){
     const range=pack?.fed?formatRateRange(pack.fed.from,pack.fed.to):'';
     const ffF=ff[date+'|fomc']||{};
     fill('previous', range||ffF.previous||'');
-    if(!e.forecast&&ffF.forecast){ e.forecast=ffF.forecast; e.forecastSource=ffCalendarUrl; }
+    if(!e.forecast&&ffF.forecast){ e.forecast=ffF.forecast; e.forecastSource=ffF.source||ffCalendarUrl; }
+    fill('actual', ffF.actual||'');
     markForecast();
     markPrevious();
+    markActual();
     return e;
   }
 
   if(kind==='gdp'||kind==='pce'||kind==='rate'){
     const ccy=countryCurrency[e.country||(e.agency&&e.agency!=='Zaki News'?'US':'')]||'';
     const ffE=ff[date+'|'+kind]||(kind==='rate'&&ccy?ff[date+'|rate:'+ccy]:null)||{};
-    if(!e.forecast&&ffE.forecast){ e.forecast=ffE.forecast; e.forecastSource=ffCalendarUrl; }
-    fill('previous', ffE.previous||'');
-    fill('actual', ffE.actual||'');
+    if(kind==='gdp'){
+      const key=gdpOfficialKey(date,e.title);
+      const officialGdp=bea.gdpByKey?.[key]||null;
+      const landing=bea.gdpLanding;
+      const est=gdpEstimateKind(e.title)||'second';
+      const landingOk=landing&&landing.actual&&(!landing.estimate||landing.estimate===est);
+      fill('actual', officialGdp?.actual||(landingOk?landing.actual:'')||ffE.actual||'');
+      fill('previous', officialGdp?.previous||(landingOk?landing.previous:'')||ffE.previous||'');
+    }else if(kind==='pce'){
+      const ref=releaseReferenceMonth(date);
+      const officialPce=bea.pceByMonth?.[ref]||null;
+      const officialPrev=bea.pceByMonth?.[monthAdd(ref,-1)]||null;
+      fill('actual', officialPce?.actual||ffE.actual||'');
+      if(officialPce?.income) e.actualSub=officialPce.income;
+      fill('previous', officialPrev?.actual||ffE.previous||'');
+      if(officialPrev?.income&&!e.previousSub) e.previousSub=officialPrev.income;
+    }else{
+      fill('actual', ffE.actual||'');
+      fill('previous', ffE.previous||'');
+    }
+    if(!e.forecast&&ffE.forecast){ e.forecast=ffE.forecast; e.forecastSource=ffE.source||ffCalendarUrl; }
     markForecast();
     markPrevious();
+    markActual();
     return e;
   }
 
-  // Any other card with empty forecast should say TBA rather than a silent dash.
   markForecast();
+  markPrevious();
+  markActual();
   return e;
 }
 
@@ -333,7 +505,7 @@ function resultFields(ctx,event){
     let body='', cls='';
     if(event[name]) body=escape(event[name]);
     else if(name==='forecast'&&event.forecastPending){ body=escape(tba); cls=' class="is-tba"'; }
-    else if(name==='previous'&&event.previousUnavailable){ body=escape(missing); cls=' class="is-missing"'; }
+    else if((name==='previous'&&event.previousUnavailable)||(name==='actual'&&event.actualUnavailable)){ body=escape(missing); cls=' class="is-missing"'; }
     else body='—';
     const sub=event[name+'Sub']?'<small>'+escape(event[name+'Sub'])+'</small>':'';
     const source=name==='forecast'&&event.forecastSource?' '+publicLink(event.forecastSource,t(ctx,'Isha','Source')+' ↗'):'';
@@ -346,11 +518,16 @@ function importanceBadge(ctx,level){
   return '<span class="calendar-impact" data-impact="'+level+'"><span aria-hidden="true">'+'●'.repeat(count)+'</span> '+t(ctx,...label)+'</span>';
 }
 function calendarRange(ctx,today){
-  const view=ctx.url.searchParams.get('view');
+  const view=ctx.url.searchParams.get('range')||ctx.url.searchParams.get('view');
   const date=ctx.url.searchParams.get('date')||'';
   const exact=/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date;
   if(view==='yesterday')return {mode:view,start:daysAfter(today,-1),end:today,size:1};
   if(view==='today')return {mode:view,start:today,end:daysAfter(today,1),size:1};
+  if(view==='last-week'){
+    const weekday=new Date(today+'T00:00:00Z').getUTCDay();
+    const start=daysAfter(today,-((weekday+6)%7+7));
+    return {mode:view,start,end:daysAfter(start,7),size:7};
+  }
   if(view==='next-week'){
     const weekday=new Date(today+'T00:00:00Z').getUTCDay();
     const start=daysAfter(today,(8-weekday)%7||7);
@@ -360,10 +537,15 @@ function calendarRange(ctx,today){
   if(view==='date'&&exact)return {mode:view,start:date,end:daysAfter(date,1),size:1};
   return {mode:'',start:today,end:'',size:7};
 }
+function calendarFilterHref(ctx,mode){
+  if(!mode) return editionHref(ctx,'/calendar');
+  const query=(mode==='last-week'?'range':'view')+'='+mode;
+  return editionHref(ctx,'/calendar?'+query);
+}
 function calendarFilters(ctx,range){
-  const links=[['',t(ctx,'Dhammaan','All upcoming')],['yesterday',t(ctx,'Shalay','Yesterday')],['today',t(ctx,'Maanta','Today')],['week',t(ctx,'7 maalmood','Next 7 days')],['next-week',t(ctx,'Toddobaadka dambe','Next week')]];
+  const links=[['',t(ctx,'Dhammaan','All upcoming')],['last-week',t(ctx,'Toddobaadkii hore','Last week')],['yesterday',t(ctx,'Shalay','Yesterday')],['today',t(ctx,'Maanta','Today')],['week',t(ctx,'7 maalmood','Next 7 days')],['next-week',t(ctx,'Toddobaadka soo socda','Next week')]];
   const dates='<form action="/calendar" method="get" class="calendar-date-form">'+(ctx.lang==='en'?'<input type="hidden" name="lang" value="en">':'')+'<input type="hidden" name="view" value="date"><label for="calendar-date">'+t(ctx,'Dooro taariikh','Custom date')+'</label><input id="calendar-date" type="date" name="date" required value="'+range.start+'"><button>'+t(ctx,'Eeg','Go')+'</button></form>';
-  return '<div class="calendar-range-controls"><nav class="calendar-tabs">'+links.map(([mode,label])=>'<a href="'+editionHref(ctx,'/calendar'+(mode?'?view='+mode:''))+'"'+(range.mode===mode?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>'+dates+'</div>';
+  return '<div class="calendar-range-controls"><nav class="calendar-tabs">'+links.map(([mode,label])=>'<a href="'+calendarFilterHref(ctx,mode)+'"'+(range.mode===mode?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>'+dates+'</div>';
 }
 function calendarFlag(code){
   const c=String(code||'').toUpperCase();
@@ -412,7 +594,7 @@ function countryLabel(ctx,code){
   if(code==='US')return t(ctx,'Maraykanka','United States');
   return new Intl.DisplayNames([ctx.lang],{type:'region'}).of(code);
 }
-async function macroTable(ctx,rows,start,end,size){
+async function macroTable(ctx,rows,start,end,size,mode=''){
   const fits=x=>x.date>=start&&(!end||x.date<end);
   const primary=rows.map(r=>({date:r.event_date,title:r.title,agency:'Zaki News',source:r.source,time:r.release_time,actual:r.actual,forecast:r.forecast,previous:r.previous,importance:r.importance,country:r.country,edited:true}));
   const bls=blsSnapshot.filter(e=>!(e.date==='2026-11-17'&&/Import and Export Price Indexes/.test(e.title))).map(e=>({...e,agency:'BLS',source:blsSchedule}));
@@ -426,7 +608,8 @@ async function macroTable(ctx,rows,start,end,size){
     }
   }
   const pack=await loadCalendarValues();
-  const known=timeline.filter(fits).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99').localeCompare(b.time||'99')).map(e=>applyCalendarValues(e,pack));
+  const today=calendarToday('America/New_York');
+  const known=timeline.filter(fits).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99').localeCompare(b.time||'99')).map(e=>applyCalendarValues(e,pack,today));
   const localized=(day,options)=>new Intl.DateTimeFormat(ctx.lang,{timeZone:'UTC',...options}).format(new Date(day+'T00:00:00Z'));
   const tag = label => ({Fed:'fed',BEA:'bea',BLS:'bls',RBA:'rba',BoC:'boc',ECB:'ecb',BoE:'boe',BoJ:'boj',ONS:'ons'})[label]||'news';
   const week=Array.from({length:size},(_,i)=>{
@@ -436,7 +619,7 @@ async function macroTable(ctx,rows,start,end,size){
   }).join('');
   const list=known.map(e=>'<article class="calendar-release" data-date="'+e.date+'" data-time="'+(e.time||'')+'" data-country="'+escape(e.country||(e.agency==='Zaki News'?'':'US'))+'" data-agency="'+tag(e.agency)+'" data-title="'+escape(e.title)+'"'+(e.actual||e.edited?' data-reported':'')+'><div class="calendar-date"><strong>'+e.date.slice(-2)+'</strong><span>'+escape(localized(e.date,{month:'short'}))+'</span></div><div class="calendar-event">'+agencyBadge(e.agency)+calendarCountry(ctx,e.country||(e.agency==='Zaki News'?'':'US'))+importanceBadge(ctx,importanceFor(e))+'<h2>'+escape(t(ctx,e.so||e.title,e.title))+'</h2></div><div class="calendar-event-time"><span>'+escape(e.time||'—')+(e.time?' ET':'')+'</span>'+publicLink(e.source,t(ctx,'Isha','Source')+' ↗')+'</div>'+resultFields(ctx,e)+'</article>').join('');
   const statusLine=calendarValuesStatus(ctx,pack);
-  return '<section data-feed="calendar" data-last-date="'+end+'" data-first-date="'+start+'" class="visual-calendar"><p class="feed-status calendar-status">'+escape(statusLine)+'</p><div class="calendar-overview"><div><h2>'+(size===1?escape(localized(start,{dateStyle:'long'})):t(ctx,'Toddobaadka muuqda','Seven-day overview'))+'</h2><p>'+t(ctx,'Dooro maalin si aad u eegto dhacdooyinka. Waqtiyada waa ET.','Choose a day to jump to its releases. Times are Eastern.')+'</p></div><nav class="calendar-week" aria-label="'+(size===1?escape(localized(start,{dateStyle:'long'})):t(ctx,'Toddobaadka muuqda','Seven-day overview'))+'">'+week+'</nav></div><p class="meta calendar-impact-note">'+t(ctx,'Muhiimaddu waa qiimaynta tifaftirka Zaki News.','Importance is a Zaki News editorial rating.')+'</p>'+releaseFilter(ctx,rows)+'<div class="calendar-filter">'+agencyFilterButton('all',t(ctx,'Dhammaan ilaha','All agencies'),true)+agencyFilterButton('fed','Federal Reserve',false)+agencyFilterButton('bea','BEA',false)+agencyFilterButton('bls','BLS',false)+'</div><p class="meta calendar-empty" hidden>'+t(ctx,'Dhacdooyin lagama helin xulashadan.','No releases match this selection.')+'</p><div class="feed-output calendar-releases">'+list+'</div></section><p class="calendar-sources">'+publicLink(blsSchedule,'BLS')+' · '+publicLink(beaSchedule,'BEA')+' · '+publicLink(fedSchedule,'Federal Reserve')+(calendarValuesFigures(ctx,pack)?' · '+escape(calendarValuesFigures(ctx,pack)):'')+'</p>';
+  return '<section data-feed="calendar" data-last-date="'+end+'" data-first-date="'+start+'" class="visual-calendar"><p class="feed-status calendar-status">'+escape(statusLine)+'</p><div class="calendar-overview"><div><h2>'+(size===1?escape(localized(start,{dateStyle:'long'})):mode==='last-week'?t(ctx,'Toddobaadkii hore','Last week'):mode==='next-week'?t(ctx,'Toddobaadka soo socda','Next week'):t(ctx,'Toddobaadka muuqda','Seven-day overview'))+'</h2><p>'+t(ctx,'Dooro maalin si aad u eegto dhacdooyinka. Waqtiyada waa ET.','Choose a day to jump to its releases. Times are Eastern.')+'</p></div><nav class="calendar-week" aria-label="'+(size===1?escape(localized(start,{dateStyle:'long'})):mode==='last-week'?t(ctx,'Toddobaadkii hore','Last week'):mode==='next-week'?t(ctx,'Toddobaadka soo socda','Next week'):t(ctx,'Toddobaadka muuqda','Seven-day overview'))+'">'+week+'</nav></div><p class="meta calendar-impact-note">'+t(ctx,'Muhiimaddu waa qiimaynta tifaftirka Zaki News.','Importance is a Zaki News editorial rating.')+'</p>'+releaseFilter(ctx,rows)+'<div class="calendar-filter">'+agencyFilterButton('all',t(ctx,'Dhammaan ilaha','All agencies'),true)+agencyFilterButton('fed','Federal Reserve',false)+agencyFilterButton('bea','BEA',false)+agencyFilterButton('bls','BLS',false)+'</div><p class="meta calendar-empty" hidden>'+t(ctx,'Dhacdooyin lagama helin xulashadan.','No releases match this selection.')+'</p><div class="feed-output calendar-releases">'+list+'</div></section><p class="calendar-sources">'+publicLink(blsSchedule,'BLS')+' · '+publicLink(beaSchedule,'BEA')+' · '+publicLink(fedSchedule,'Federal Reserve')+(calendarValuesFigures(ctx,pack)?' · '+escape(calendarValuesFigures(ctx,pack)):'')+'</p>';
 }
 
 const foreignReleases=[

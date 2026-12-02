@@ -74,6 +74,17 @@ globalThis.fetch=async (req,...rest)=>{
     {title:'Non-Farm Employment Change',country:'USD',date:'2026-12-04T08:30:00-05:00',impact:'High',forecast:'92K',previous:'165K'},
     {title:'Unemployment Rate',country:'USD',date:'2026-12-04T08:30:00-05:00',impact:'High',forecast:'4.1%',previous:'4.1%'}
   ]);
+  if(url.includes('ff_calendar_lastweek')) return Response.json([
+    {title:'GDP q/q',country:'USD',date:'2026-11-25T08:30:00-05:00',impact:'High',forecast:'3.4%',previous:'2.2%',actual:'4.3%'}
+  ]);
+  if(url.includes('ff_calendar_nextweek')) return Response.json([
+    {title:'CPI m/m',country:'USD',date:'2026-12-10T08:30:00-05:00',impact:'High',forecast:'0.2%',previous:'0.4%'},
+    {title:'CPI y/y',country:'USD',date:'2026-12-10T08:30:00-05:00',impact:'High',forecast:'2.8%',previous:'3.0%'}
+  ]);
+  if(url.includes('bea.gov')&&url.includes('gdp-second-estimate')) return new Response('Real gross domestic product (GDP) increased at an annual rate of 4.3 percent in the third quarter of 2026 (July, August, and September), according to the second estimate released today by the U.S. Bureau of Economic Analysis (BEA). In the second quarter, real GDP increased 2.2 percent.',{headers:{'content-type':'text/html'}});
+  if(url.includes('bea.gov')&&url.includes('personal-income-and-outlays-october-2026')) return new Response('Personal income increased $201.8 billion (0.7 percent at a monthly rate) in October. From the preceding month, the PCE price index for October increased 0.3 percent. From the same month one year ago, the PCE price index for October increased 3.8 percent.',{headers:{'content-type':'text/html'}});
+  if(url.includes('bea.gov')&&url.includes('personal-income-and-outlays-september-2026')) return new Response('Personal income increased $54.5 billion (0.2 percent at a monthly rate) in September. From the preceding month, the PCE price index for September increased 0.5 percent.',{headers:{'content-type':'text/html'}});
+  if(url.includes('bea.gov')) return new Response('not found',{status:404});
   if(url.includes('api.bls.gov')&&url.includes('CES0000000001')) return Response.json({status:'REQUEST_SUCCEEDED',Results:{series:[{data:[
     {year:'2026',period:'M10',value:'159293'},{year:'2026',period:'M09',value:'159128'},{year:'2026',period:'M08',value:'159068'}
   ]}]}});
@@ -112,6 +123,45 @@ try{
   assert.match(soNfp,/Saadaasha/);
   assert.match(soNfp,/Hore/);
   assert.match(soNfp,/Lama shaacin|92K|\+165K/);
+  const lastEn=await (await get('/calendar?range=last-week&lang=en')).text();
+  assert.match(lastEn,/Last week/);
+  assert.match(lastEn,/aria-current="page"[^>]*>Last week<|>Last week<\/a>/);
+  const lastTabs=lastEn.split('calendar-tabs')[1]?.slice(0,1200)||'';
+  assert.match(lastTabs,/All upcoming.*Last week.*Yesterday.*Today.*Next 7 days.*Next week/s);
+  assert.match(lastTabs,/href="[^"]*range=last-week/);
+  assert.match(lastTabs,/aria-current="page"/);
+  assert.match(lastEn,/data-first-date="2026-11-23"/);
+  assert.match(lastEn,/data-last-date="2026-11-30"/);
+  const gdpLast=lastEn.split('data-title="GDP, second estimate"')[1]?.slice(0,2500)||'';
+  assert.match(gdpLast,/\+4\.3%/);
+  assert.match(gdpLast,/\+2\.2%/);
+  const pceLast=lastEn.split('data-title="Personal income and outlays (PCE)"')[1]?.slice(0,2500)||'';
+  assert.match(pceLast,/\+0\.3% MoM/);
+  assert.match(pceLast,/\+3\.8% YoY/);
+  const beige=lastEn.split('data-title="Beige Book"')[1]?.slice(0,1500)||'';
+  assert.match(beige,/Unavailable/);
+  const lastSo=await (await get('/calendar?range=last-week')).text();
+  assert.match(lastSo,/Toddobaadkii hore/);
+  assert.match(lastSo,/aria-current="page"/);
+  assert.match(lastSo,/\+4\.3%/);
+  assert.match(lastSo,/Lama heli karo/);
+  const nextEn=await (await get('/calendar?view=next-week&lang=en')).text();
+  assert.match(nextEn,/Next week/);
+  assert.match(nextEn,/data-first-date="2026-12-07"/);
+  assert.match(nextEn,/data-last-date="2026-12-14"/);
+  const nextTabs=nextEn.split('calendar-tabs')[1]?.slice(0,1200)||'';
+  assert.match(nextTabs,/aria-current="page"[^>]*>Next week<|>Next week<\/a>/);
+  const cpiNext=nextEn.split('data-title="Consumer Price Index"')[1]?.slice(0,2500)||'';
+  assert.match(cpiNext,/0\.2% MoM \/ 2\.8% YoY|\+0\.2% MoM \/ \+2\.8% YoY|0\.2%.*2\.8%/);
+  const fomcNext=nextEn.split('data-title="FOMC rate decision"')[1]?.slice(0,2500)||'';
+  assert.match(fomcNext,/3\.75–4\.00%/);
+  assert.match(fomcNext,/TBA/);
+  const nextRange=await (await get('/calendar?range=next-week&lang=en')).text();
+  assert.match(nextRange,/data-first-date="2026-12-07"/);
+  assert.match(nextRange,/aria-current="page"/);
+  const nextSo=await (await get('/calendar?view=next-week')).text();
+  assert.match(nextSo,/Toddobaadka soo socda/);
+  assert.doesNotMatch(nextSo.split('calendar-tabs')[1]?.slice(0,1500)||'',/Toddobaadka dambe/);
 } finally { globalThis.fetch=fetchBeforeCalendarValues; }
 assert.match(await (await get('/studio')).text(),/Ku gal ChatGPT/);
 assert.match(await (await get('/studio','owner')).text(),/Maqaal cusub/);

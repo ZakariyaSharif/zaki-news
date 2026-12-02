@@ -225,7 +225,7 @@ function feeds(ctx,path,db){
   if(path==='/data/calendar'&&enabled(ctx,'calendar')) return marketData('bls',3600,async()=>{
     const raw=await remote('https://www.bls.gov/schedule/news_release/bls.ics','text').catch(()=>null);
     const pack=await loadCalendarValues().catch(()=>null);
-    const attach=events=>(events||[]).map(e=>pack?applyCalendarValues({...e,agency:'BLS',country:'US'},pack):e);
+    const attach=events=>(events||[]).map(e=>pack?applyCalendarValues({...e,agency:'BLS',country:'US'},pack,calendarToday('America/New_York')):e);
     if(!raw) return {events:attach(blsSnapshot),snapshot:true};
     const ics=raw.replace(/\r?\n[ \t]/g,'');
     const events=ics.split('BEGIN:VEVENT').slice(1).flatMap(block=>{
@@ -673,7 +673,7 @@ async function marketPage(ctx,key,db){
   if(key==='calendar'){
     const range=calendarRange(ctx,calendarToday('America/New_York'));
     const rows=await dbAll(db,"SELECT * FROM schedules WHERE kind='calendar' AND event_date>=? AND (?='' OR event_date<?) ORDER BY event_date,id LIMIT 200",range.start,range.end,range.end);
-    content=calendarFilters(ctx,range)+await macroTable(ctx,rows,range.start,range.end,range.size);
+    content=calendarFilters(ctx,range)+await macroTable(ctx,rows,range.start,range.end,range.size,range.mode);
   }
   if(key==='calendar') return layout(ctx,title,terminalShell(ctx,'<div class="calendar-intro"><h1>'+title+'</h1><p>'+t(ctx,'Warbixinnada dhaqaalaha iyo go’aannada bangiyada dhexe ee suuqyada waaweyn.','Economic releases and central bank decisions across major markets.')+'</p></div>'+content),{terminal:'calendar'});
   return publisherPage(ctx,title,content,{wide:key==='unlocks'});
