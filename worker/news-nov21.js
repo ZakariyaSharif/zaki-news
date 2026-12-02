@@ -371,3 +371,174 @@ for (const [language, entry, other] of [['en', pceEn, pceSo], ['so', pceSo, pceE
     published_at: '2026-11-25T20:40:00.000Z', updated_at: '2026-11-25T20:40:00.000Z', body
   });
 }
+
+if (typeof typeCoverNames !== 'undefined') {
+  for (const name of ['buffett-96.webp', 'btc-etf-dec1.webp', 'btc-60k-dec2.webp']) typeCoverNames.add(name);
+}
+
+novemberStory('Stocks', 'buffett-96', [
+  ['Berkshire Hathaway · official statement', 'https://www.berkshirehathaway.com/news/dec0126.pdf'],
+  ['Associated Press', 'https://apnews.com/article/warren-buffett-dies-philanthropy-berkshire-hathaway-omaha-eb3d24dc3a4446eb853d72a21edd84e0'],
+  ['CNBC', 'https://www.cnbc.com/2026/12/01/warren-buffett-dies-at-age-96.html'],
+  ['CNBC · Berkshire shares', 'https://www.cnbc.com/2026/12/02/warren-buffetts-death-berkshire-stock.html'],
+  ['BBC', 'https://www.bbc.com/news/articles/cm1dvznyq7eko'],
+  ['The Guardian', 'https://www.theguardian.com/business/2026/dec/01/warren-buffett-dies']
+], ['warren-buffett-dies-96', 'Warren Buffett, Berkshire Hathaway’s chairman emeritus, dies at 96', 'The investor known as the Oracle of Omaha died peacefully on 1 December, the company said. He had stepped down as chairman in September.', `Berkshire Hathaway announced that Warren E. Buffett, its chairman emeritus, passed away peacefully on Tuesday, 1 December 2026, at the age of 96. The company’s official statement was issued from Omaha, Nebraska, where Buffett lived and where Berkshire is based.
+
+The Associated Press, CNBC, Bloomberg, the BBC, The Guardian and Reuters also reported the death, citing the company.
+
+## What Berkshire said
+
+Howard Buffett, chairman of Berkshire’s board, said in the statement: “Today, our family lost a father, grandfather, and great-grandfather whose guidance, humor, and steady presence shaped our lives in ways that extend far beyond his public accomplishments. Berkshire and the world lost a man who meant so much to so many. After our family and his friends, my father loved nothing more than Berkshire, and he cared deeply about its ability to continue to thrive after he was gone. As my father said in September 2026 at the time he retired as Chairman, the company is in excellent hands.”
+
+Chief Executive Officer Greg Abel, in a tribute attached to the same release, wrote: “History will record Warren as the greatest investor of all time. Those who knew him, in person or through his letters, will remember something rarer: a man who never stopped learning and teaching. His was a distinctly American story.” Abel added that Buffett “was, in every sense, a great American,” and that everyone at Berkshire would miss him.
+
+Berkshire said the company and the Buffett family will honor his life at the next Berkshire annual meeting.
+
+## The career he leaves
+
+Buffett took control of Berkshire Hathaway, then a struggling New England textile mill, in 1965, the company said. He became known as the Oracle of Omaha for a long-term style of buying businesses and holding them for years. Berkshire’s holdings include well-known names such as GEICO, Dairy Queen and the BNSF railway, the BBC reported, as well as large stakes in companies including Apple and Coca-Cola.
+
+He stepped down as chief executive at the end of 2025 and was succeeded by Abel, CNBC reported. In September 2026 he also stepped down as chairman, became chairman emeritus, and remained on the board. His son Howard, a director since 1993, replaced him as chairman. In his September letter to shareholders, Buffett wrote, “Father Time always wins. He has, however, been generous with me,” a line also cited by the BBC and Reuters.
+
+CNBC put his personal fortune at about $160 billion. The BBC said he was worth $157.5 billion by the time he left Berkshire. The Associated Press reported that he had given away at least $66 billion worth of stock, and that he left plans for his three children, Susie, Howard and Peter, to distribute his remaining Berkshire stock to charity. He had pledged to give away 99% of his fortune, CNBC and the BBC reported. He is survived by his wife, Astrid Menks, and his three children, the BBC said.
+
+## Shares on Wednesday
+
+US markets were open on Wednesday, 2 December, the first full session after the announcement. CNBC said Berkshire Class B shares were off 0.8% in early trading. Later, at about 10:09 a.m. Eastern, Yahoo Finance showed BRK.B at $570.09, down $3.63, or 0.63%, from the previous close of $573.72. Those figures were taken while the session was still under way, so they are not a closing price.
+
+What it means
+
+The death closes the public life of the investor who built Berkshire into a company that CNBC said was worth $1.2 trillion at Tuesday’s close. The leadership transition was already in place: Abel has been chief executive since the start of 2026, and Howard Buffett has been chairman since September. The company said it will mark Buffett’s life at the next annual meeting. Wednesday’s early share-price move was modest, but the session had not yet closed when these figures were recorded.
+
+Not financial advice — DYOR`],
+['warren-buffett-wuu-dhintay-96', 'Warren Buffett, chairman emeritus-ka Berkshire Hathaway, oo 96 jir ku dhintay', 'Maalgeliyaha loo yaqaanay Oracle of Omaha ayaa si nabad ah u dhintay 1 December, ayay shirkaddu sheegtay. Wuxuu ka degay jagada chairman-ka Sebtembar.', `Berkshire Hathaway ayaa shaacisay in Warren E. Buffett, oo ahaa chairman emeritus-keeda, uu si nabad ah u dhintay Talaadadii, 1 December 2026, isagoo 96 jir ah. Ogeysiiska rasmiga ah waxaa laga soo saaray Omaha, Nebraska, halkaasoo Buffett ku noolaa oo Berkshire fadhigeedu yahay.
+
+Associated Press, CNBC, Bloomberg, BBC, The Guardian iyo Reuters ayaa iyaguna soo wariyay geerida, iyagoo tixraacaya shirkadda.
+
+## Waxa Berkshire sheegtay
+
+Howard Buffett, oo ah chairman-ka guddiga Berkshire, ayaa ogeysiiska ku yiri: “Today, our family lost a father, grandfather, and great-grandfather whose guidance, humor, and steady presence shaped our lives in ways that extend far beyond his public accomplishments. Berkshire and the world lost a man who meant so much to so many. After our family and his friends, my father loved nothing more than Berkshire, and he cared deeply about its ability to continue to thrive after he was gone. As my father said in September 2026 at the time he retired as Chairman, the company is in excellent hands.”
+
+Madaxa fulinta Greg Abel, oo qoraal xusuus ah ku lifaaqay isla ogeysiiska, ayaa qoray: “History will record Warren as the greatest investor of all time. Those who knew him, in person or through his letters, will remember something rarer: a man who never stopped learning and teaching. His was a distinctly American story.” Abel wuxuu intaas ku daray in Buffett “uu ahaa, si kasta, American weyn,” iyo in qof kasta oo Berkshire ka tirsan uu u xiisi doono.
+
+Berkshire waxay tiri shirkadda iyo qoyska Buffett waxay ku maamuusi doonaan noloshiisa kulanka sanadlaha ah ee xiga ee Berkshire.
+
+## Shaqadii uu ka tagay
+
+Buffett wuxuu la wareegay Berkshire Hathaway, oo markaas ahayd warshad dhar New England ah oo dhibaataysan, 1965, ayay shirkaddu sheegtay. Wuxuu caan ku noqday magaca Oracle of Omaha, isagoo ku caan baxay inuu iibsado shirkado oo uu sanado badan haysto. Hantidooda Berkshire waxaa ka mid ah magacyo la yaqaan sida GEICO, Dairy Queen iyo jidka tareenka ee BNSF, sida BBC sheegtay, iyo saamiyo waaweyn oo shirkado ay ka mid yihiin Apple iyo Coca-Cola.
+
+Wuxuu ka degay jagada chief executive dhammaadkii 2025, waxaana booskiisa buixiyay Abel, sida CNBC sheegtay. Sebtembar 2026 wuxuu kaloo ka degay jagada chairman-ka, wuxuu noqday chairman emeritus, wuxuuna ku haray guddiga. Wiilkiisa Howard, oo agaasime ahaa tan iyo 1993, ayaa booska chairman-ka kala wareegay. Warqaddiisii Sebtembar ee saamilayda, Buffett wuxuu qoray, “Father Time always wins. He has, however, been generous with me,” sida BBC iyo Reuters u soo xigtay.
+
+CNBC waxay hantidiisa gaarka ah ku qiyaastay ku dhawaad $160 bilyan. BBC waxay tiri wuxuu ku fadhiyay $157.5 bilyan markii uu ka tagay Berkshire. Associated Press waxay sheegtay inuu ugu yaraan $66 bilyan oo saami ah sadaqo u bixiyay, iyo inuu u daayay qorshe saddexdiisa carruur, Susie, Howard iyo Peter, inay saamigii Berkshire ee haray u qaybiyaan hay’adaha samafalka. Wuxuu ballan qaaday inuu 99% hantidiisa ka bixinayo, sida CNBC iyo BBC sheegeen. Waxaa ka haray xaaskiisa, Astrid Menks, iyo saddexdiisa carruur, sida BBC sheegtay.
+
+## Saamiyada Arbacada
+
+Suuqyada Maraykanka ayaa furnaa Arbacadii, 2 December, oo ahayd fadhigga buuxa ee ugu horreeyay kadib ogeysiiska. CNBC waxay tiri saamiyada Class B ee Berkshire horraantii ganacsiga ayey 0.8% hoos ugu dhaceen. Markii dambe, ku dhawaad 10:09 a.m. Eastern, Yahoo Finance waxay BRK.B ku muujisay $570.09, hoos u dhac $3.63, ama 0.63%, marka loo eego xiritaankii hore ee $573.72. Tirooyinkaas waxaa la qabtay iyadoo fadhiggu weli socdo, sidaas darteed ma aha qiimaha xiritaanka.
+
+Waxay ka dhigan tahay
+
+Geeridu waxay soo afjartay noloshii dadweynaha ee maalgeliyihii dhisay Berkshire, oo CNBC tiri inay Talaadadii ku xiratay $1.2 trillion. Kala wareegga hoggaanka horay ayuu u dhacay: Abel wuxuu ahaa madaxa fulinta tan iyo bilowgii 2026, Howard Buffett-na wuxuu ahaa chairman tan iyo Sebtembar. Shirkaddu waxay tiri noloshiisa waxaa lagu xusi doonaa kulanka sanadlaha ah ee xiga. Dhaqdhaqaaqa saamiyada ee horraantii Arbacada wuxuu ahaa mid hoose, laakiin fadhiggu weli ma xirmin markii tirooyinkan la qabtay.
+
+Not financial advice — DYOR`], '2026-12-02T15:10:00.000Z');
+
+novemberStory('Bitcoin', 'btc-60k-dec2', [
+  ['CoinGecko · Bitcoin', 'https://www.coingecko.com/en/coins/bitcoin'],
+  ['CoinDesk · Crypto Markets Today', 'https://www.coindesk.com/markets/2026/12/02/spot-bitcoin-etf-outflow-streak-hits-10-days-as-price-rebound-fades'],
+  ['CoinDesk · live updates', 'https://www.coindesk.com/tech/2026/12/02/live-updates-bitcoin-holding-near-usd60-000-with-interest-rates-back-on-the-rise'],
+  ['Investing.com', 'https://www.investing.com/news/cryptocurrency-news/bitcoin-falls-below-60k-as-dec-recovery-stalls-on-rate-hike-jitters-5060428'],
+  ['Farside Investors · Bitcoin ETFs', 'https://farside.co.uk/btc/']
+], ['bitcoin-below-60000-dec2', 'Bitcoin slips back below $60,000 as ETF outflows and rate-hike bets weigh', 'CoinGecko showed Bitcoin near $59,393 on Wednesday afternoon in Brussels, down about 2.2% over 24 hours, after a brief move above $60,000 faded.', `Bitcoin gave back a short-lived move above $60,000 on Wednesday, 2 December, and was trading below that level again by afternoon in Europe.
+
+CoinGecko showed the token at $59,393 as of 16:09 Brussels time (15:09 UTC), down about 2.2% over 24 hours. The same data put the 24-hour range at $59,279 to $61,071. Ethereum was at $1,664.24, down about 2.0%, and Solana was at $72.08, down about 1.6%, according to CoinGecko’s earlier snapshot at 16:08 Brussels time.
+
+## The rebound did not hold
+
+CoinDesk reported that a Tuesday rebound had lifted Bitcoin as high as $61,400 after earlier fears over Anthropic’s cryptography research cooled, and that a push above $60,400 on Wednesday morning faded. In a 6:45 a.m. Eastern dispatch, CoinDesk said Bitcoin was receding toward $59,600, down 2.4% over 24 hours at that point. Investing.com later put Bitcoin at $59,777.50 at 9:56 a.m. Eastern, down 2.2% on the day, with Ether at $1,677.11, down 1.9%.
+
+The later CoinGecko figures sit a little below those morning readings, which is consistent with the bounce losing steam as the European afternoon wore on.
+
+## Why buyers stayed cautious
+
+A stronger US dollar and high Treasury yields kept buyers cautious, CoinDesk said. Traders were watching US labor data and the Federal Reserve’s 9 December policy meeting. CoinDesk later reported that the ADP Employment Change report showed US private payrolls rose by 76,000 in November, just shy of a forecast for 80,000, with October revised down to 67,000 from an originally reported 86,000. The 10-year Treasury yield edged one basis point lower to 5.05% just after that print, CoinDesk said. Friday’s official nonfarm payrolls report is still ahead of the Fed meeting.
+
+Spot demand has also been weak whenever the price has cleared $60,000, CoinDesk said. US spot Bitcoin ETFs recorded $314.4 million in net outflows on 1 December, a tenth straight session, according to Farside Investors. SoSoValue, cited by CoinDesk, put the same day’s Bitcoin-fund outflow at $314 million and November’s total at a record $6.2 billion. A separate Zaki News article sets out the fund-by-fund figures.
+
+What it means
+
+Wednesday showed again how little follow-through buyers have been able to hold above $60,000. The 10-day streak of Bitcoin ETF withdrawals, together with bets on tighter US policy, has kept a lid on the rebound. The CoinGecko range still shows a 24-hour high above $61,000, so dip buying has not disappeared, but the price was back below $60,000 by mid-afternoon in Brussels. Upcoming US payrolls and the Fed meeting are the next clear tests for risk assets, including Bitcoin.
+
+Not financial advice — DYOR`],
+['bitcoin-hoos-60000-2-disembar', 'Bitcoin oo dib uga hoosaysa $60,000 iyadoo ETF-yada lacag ka baxayso, rajooyinka dulsaarkuna kacayaan', 'CoinGecko waxay Bitcoin ku muujisay ku dhawaad $59,393 galabnimadii Arbacada ee Brussels, hoos u dhac ku dhawaad 2.2% 24 saacadood, kadib koror gaaban oo ka sarreeyay $60,000.', `Bitcoin waxay Arbacadii, 2 December, lumisay dhaqdhaqaaq gaaban oo ka sarreeyay $60,000, galabnimadii Europe-na waxay ku soo noqotay inay ka hoosayso heerkaas.
+
+CoinGecko waxay token-ka ku muujisay $59,393 markay ahayd 16:09 waqtiga Brussels (15:09 UTC), hoos u dhac ku dhawaad 2.2% 24 saacadood. Isla xogtaas waxay 24 saacadood ku qortay $59,279 ilaa $61,071. Ethereum wuxuu ahaa $1,664.24, hoos u dhac ku dhawaad 2.0%, Solana-na $72.08, hoos u dhac ku dhawaad 1.6%, sida sawirka hore ee CoinGecko ee 16:08 waqtiga Brussels.
+
+## Soo kabashadii ma sii jirin
+
+CoinDesk waxay sheegtay in soo kabashadii Talaadada ay Bitcoin kor u qaadday ilaa $61,400 kadib markii cabsidii hore ee cilmi-baarista cryptography ee Anthropic ay degtay, iyo in isku daygii Arbacada ee ka sarreeya $60,400 uu daciifay. Warbixin saacadu ahayd 6:45 a.m. Eastern, CoinDesk waxay tiri Bitcoin waxay ku sii noqonaysay $59,600, hoos u dhac 2.4% 24 saacadood wakhtigaas. Investing.com markii dambe waxay Bitcoin ku qortay $59,777.50 markay ahayd 9:56 a.m. Eastern, hoos u dhac 2.2% maalintaas, Ether-na $1,677.11, hoos u dhac 1.9%.
+
+Tirooyinka dambe ee CoinGecko waxay waxyar ka hooseeyaan akhrisyada subaxa, taasoo la jaanqaadaysa in soo kabashadu ay sii daciifayso markii galabnimada Europe soo gashay.
+
+## Sababta iibsadayaashu uga feejignaayeen
+
+Dollar-ka Maraykanka oo xooggan iyo dulsaarka Treasury-ga oo sarreeya ayaa iibsadayaasha ka dhigay kuwo feejigan, sida CoinDesk sheegtay. Ganacsatadu waxay daawanayeen xogta shaqada Maraykanka iyo kulanka siyaasadda Federal Reserve ee 9 December. CoinDesk markii dambe waxay sheegtay in warbixinta ADP Employment Change ay muujisay in shaqooyinka gaarka ah ee Maraykanka ay Nofeembar kaceen 76,000, taasoo waxyar ka hoosaysa saadaasha 80,000, Oktoobarna laga dhigay 67,000 kadib markii horay loo sheegay 86,000. Dulsaarka Treasury-ga ee 10-sano ayaa hal basis point hoos ugu dhacay 5.05% isla markiiba kadib akhriskaas, sida CoinDesk sheegtay. Warbixinta rasmiga ah ee nonfarm payrolls ee Jimcaha ayaa weli ka horaysa kulanka Fed-ka.
+
+Dalabka spot-ka wuxuu ahaa mid daciif ah marka qiimuhu dhaafo $60,000, sida CoinDesk sheegtay. ETF-yada spot Bitcoin ee Maraykanka ayaa 1 December ka baxay $314.4 milyan oo saafi ah, oo ah maalintii tobnaad oo xiriir ah, sida Farside Investors qortay. SoSoValue, oo CoinDesk tixraacday, waxay isla maalintaas qortay $314 milyan, wadarta Nofeembarna waxay ku qortay rikoor $6.2 bilyan. Maqaal kale oo Zaki News ah ayaa faahfaahinaya tirooyinka sanduuq sanduuq.
+
+Waxay ka dhigan tahay
+
+Arbacadu waxay mar kale muujisay in iibsadayaashu aysan awoodin inay kor ku sii hayaan $60,000. Taxanaha 10-ka maalmood ee lacag laga saarayo ETF-yada Bitcoin, oo ay weheliso rajooyinka siyaasad adag oo Maraykan ah, ayaa xakameeyay soo kabashada. Kala duwanaanshaha CoinGecko weli wuxuu muujinayaa in 24 saacadood uu ka sarreeyay $61,000, sidaas darteed iibsiga hoosku ma lumin, laakiin qiimuhu wuxuu ka hoosayay $60,000 bartamihii galabnimada Brussels. Warbixinta payrolls ee Maraykanka iyo kulanka Fed-ka ayaa ah tijaabooyinka soo socda ee hantida khatarta leh, oo ay ku jirto Bitcoin.
+
+Not financial advice — DYOR`], '2026-12-02T14:20:00.000Z');
+
+novemberStory('Markets', 'btc-etf-dec1', [
+  ['Farside Investors · Bitcoin ETF flows', 'https://farside.co.uk/btc/'],
+  ['Farside Investors · Ethereum ETF flows', 'https://farside.co.uk/eth/'],
+  ['SoSoValue · US Bitcoin spot ETFs', 'https://sosovalue.com/assets/etf/us-btc-spot'],
+  ['CoinDesk · Crypto Markets Today', 'https://www.coindesk.com/markets/2026/12/02/spot-bitcoin-etf-outflow-streak-hits-10-days-as-price-rebound-fades']
+], ['bitcoin-etf-outflows-dec1', 'US spot Bitcoin ETFs post a $314.4 million outflow, a 10th straight day', 'Farside Investors recorded a $314.4 million net withdrawal on 1 December, led by BlackRock’s IBIT. Ether funds were nearly flat, with a $0.5 million net outflow.', `US spot Bitcoin exchange-traded funds recorded a net outflow of $314.4 million on Monday, 1 December, extending withdrawals to a tenth straight trading day, according to Farside Investors. The 2 December row on Farside’s table was still marked as pending when these figures were checked on Wednesday afternoon.
+
+SoSoValue showed the same session’s Bitcoin-fund total as a $314.40 million net outflow. CoinDesk, citing SoSoValue, rounded the day to $314 million and said the 10-day run had taken about $4.2 billion out of the funds, after a record $6.2 billion left in November.
+
+## Where the money moved
+
+Farside’s fund-level table shows that BlackRock’s iShares Bitcoin Trust, IBIT, accounted for more than the day’s net total, with a $398.4 million outflow. That was partly offset by inflows elsewhere: Grayscale’s GBTC took in $41.9 million, the Grayscale Bitcoin Mini Trust, ticker BTC, took in $33.9 million, Fidelity’s FBTC added $21.0 million, and Morgan Stanley’s MSBT added $5.2 million. Bitwise’s BITB had an $18.0 million outflow. The ARK 21Shares fund, ARKB, was unchanged, as were the other funds on Farside’s list.
+
+SoSoValue’s dashboard listed the same leaders to the cent in several cases, including IBIT at a $398.40 million outflow, GBTC at a $41.91 million inflow, the Mini Trust at $33.91 million, FBTC at $21.03 million, BITB at an $18.04 million outflow, and MSBT at $5.20 million.
+
+Adding Farside’s daily Bitcoin-fund totals from 17 November through 1 December gives a 10-session net outflow of $4,178.9 million, or about $4.18 billion, in line with the “about $4.2 billion” figure CoinDesk attributed to SoSoValue.
+
+## Ether funds were almost unchanged
+
+US spot Ethereum ETFs had a much quieter session. Farside recorded a net outflow of $0.5 million on 1 December. BlackRock’s ETHA lost $19.8 million, while Fidelity’s FETH took in $19.3 million, and the two nearly cancelled each other out. The other funds on Farside’s Ether table were unchanged that day.
+
+That $0.5 million withdrawal was the smallest of an 11-session stretch of net outflows that, on Farside’s figures, began on 16 November. The previous session, 30 November, had seen $130.7 million leave the Ether funds.
+
+What it means
+
+The December figures show that the selling in spot Bitcoin ETFs did not stop at the month-end. IBIT again did the heavy lifting on the outflow side, even as a few other Bitcoin funds took in money. Ether products, by contrast, were close to flat after a much larger withdrawal on 30 November. A 10-day Bitcoin outflow run of about $4.18 billion, on top of November’s record, is a sign that official-fund demand has stayed weak. It does not, by itself, tell you where the Bitcoin price goes next, and Wednesday’s Farside row for 2 December had not yet been filled in.
+
+Not financial advice — DYOR`],
+['etf-bitcoin-qulqulka-1-disembar', 'ETF-yada spot Bitcoin ee Maraykanka oo ka baxay $314.4 milyan, oo ah maalintii tobnaad oo xiriir ah', 'Farside Investors waxay 1 December qortay $314.4 milyan oo saafi ah oo laga saaray, iyadoo IBIT ee BlackRock horseeday. Sanduuqyada ether-ku waxay ahaayeen kuwo ku dhow inaysan isbeddelin, iyadoo $0.5 milyan saafi ah laga saaray.', `ETF-yada spot Bitcoin ee Maraykanka ayaa Isniintii, 1 December, laga saaray $314.4 milyan oo saafi ah, taasoo taxanaha ka saarista ku kordhisay ilaa toban maalmood oo ganacsi oo xiriir ah, sida Farside Investors qortay. Sadarka 2 December ee shaxda Farside weli wuxuu ahaa mid la sugayo markii tirooyinkan galabnimadii Arbacada la eegay.
+
+SoSoValue waxay isla fadhigga Bitcoin-ka ku qortay $314.40 milyan oo saafi ah oo laga saaray. CoinDesk, iyadoo tixraacaysa SoSoValue, waxay maalinta ku soo koobtay $314 milyan, waxayna tiri taxanaha 10-ka maalmood wuxuu sanduuqyada ka qaaday ku dhawaad $4.2 bilyan, kadib $6.2 bilyan oo rikoor ah oo Nofeembar ka baxay.
+
+## Xaggee lacagtu u dhaqaaqday
+
+Shaxda Farside ee sanduuq sanduuq waxay muujinaysaa in iShares Bitcoin Trust ee BlackRock, IBIT, ay ka badnayd wadarta saafida maalinta, iyadoo laga saaray $398.4 milyan. Taas waxaa qayb ahaan ka yareeyay lacag soo gashay meelo kale: GBTC ee Grayscale waxaa soo galay $41.9 milyan, Grayscale Bitcoin Mini Trust, ticker-kiisu yahay BTC, waxaa soo galay $33.9 milyan, FBTC ee Fidelity waxaa ku daray $21.0 milyan, MSBT ee Morgan Stanley-na $5.2 milyan. BITB ee Bitwise waxaa laga saaray $18.0 milyan. Sanduuqa ARK 21Shares, ARKB, lama beddelin, sidoo kale sanduuqyada kale ee liiska Farside.
+
+Dashboard-ka SoSoValue wuxuu isla hoggaamiyayaasha ku qoray ilaa senti dhowr kiis, oo ay ku jiraan IBIT $398.40 milyan oo laga saaray, GBTC $41.91 milyan oo soo gashay, Mini Trust $33.91 milyan, FBTC $21.03 milyan, BITB $18.04 milyan oo laga saaray, iyo MSBT $5.20 milyan.
+
+Isku darka wadaraha maalinlaha ee Farside ee sanduuqyada Bitcoin, 17 November ilaa 1 December, wuxuu keenayaa $4,178.9 milyan, ama ku dhawaad $4.18 bilyan, oo la jaanqaadaya tirada “ku dhawaad $4.2 bilyan” ee CoinDesk u nisbaynayso SoSoValue.
+
+## Sanduuqyada ether-ku waxay ku dhow yihiin inaysan isbeddelin
+
+ETF-yada spot Ethereum ee Maraykanka fadhigoodu wuxuu ahaa mid aad u deggan. Farside waxay 1 December qortay $0.5 milyan oo saafi ah oo laga saaray. ETHA ee BlackRock waxaa laga saaray $19.8 milyan, halka FETH ee Fidelity soo gashay $19.3 milyan, labaduna waxay ku dhow yihiin inay is buriyaan. Sanduuqyada kale ee shaxda Ether ee Farside lama beddelin maalintaas.
+
+Ka saarista $0.5 milyan waxay ahayd tii ugu yarrayd 11 fadhi oo xiriir ah oo lacag saafi ah laga saarayay, kuwaasoo, sida tirooyinka Farside, ka bilowday 16 November. Fadhigii hore, 30 November, waxaa sanduuqyada Ether laga saaray $130.7 milyan.
+
+Waxay ka dhigan tahay
+
+Tirooyinka December waxay muujinayaan in iibinta ETF-yada spot Bitcoin aysan joogsan dhammaadka bisha. IBIT ayaa mar kale qaaday inta badan ka saarista, inkasta oo dhowr sanduuq oo kale ay lacag soo qaateen. Badeecadaha ether-ka, dhanka kale, waxay ku dhow yihiin inaysan isbeddelin kadib ka saaris aad u weyn 30 November. Taxane 10 maalmood ah oo ku dhawaad $4.18 bilyan laga saaray, oo ku koraya rikoorkii Nofeembar, waa calaamad in dalabka sanduuqyada rasmiga ah uu weli daciif yahay. Kaligeed ma sheegto halka qiimaha Bitcoin uu xiga, sadarka Farside ee Arbacada ee 2 December-na weli lama buuxin.
+
+Not financial advice — DYOR`], '2026-12-02T14:00:00.000Z');
