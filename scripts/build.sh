@@ -12,6 +12,7 @@ assets+='const styleVersion='+json.dumps(hashlib.sha256((w/'style.css').read_byt
 assets+='const coinAssets='+json.dumps({p.name:base64.b64encode(p.read_bytes()).decode() for p in (w/'coins').glob('*') if p.suffix in ('.svg','.png')})+';\n'
 assets+='const brandAssets='+json.dumps({p.name:base64.b64encode(p.read_bytes()).decode() for p in (w/'brands').glob('*') if p.suffix in ('.svg','.png')})+';\n'
 assets+=(w/'asset-logos-pack.js').read_text().replace('export const','const')+'\n'
+assets+=(w/'favicon-pack.js').read_text().replace('export const','const')+'\n'
 assets+='const studioScript='+json.dumps((w/'studio-preview.js').read_text())+';\n'
 assets+='const etfClient='+json.dumps((w/'etf-client.js').read_text())+';\n'
 tv_links=(w/'tv-links.js').read_text()+'\n'

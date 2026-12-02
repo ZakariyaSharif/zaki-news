@@ -32,6 +32,39 @@ assert.match(home,/Waa maxay Bitcoin/);
 assert.match(await (await get('/topic/markets')).text(),/<h1>Suuqyada<\/h1>/);
 assert.match(await (await get('/rss.xml')).text(),/<language>so<\/language>/);
 assert.equal((await get('/images/bitcoin.webp')).headers.get('content-type'),'image/webp');
+
+// Favicon set (real header mark). These checks sit before the known About-page assertion.
+const iconPaths={
+  '/favicon.ico':'image/x-icon',
+  '/favicon.svg':'image/svg+xml',
+  '/apple-touch-icon.png':'image/png',
+  '/icon-192.png':'image/png',
+  '/icon-512.png':'image/png',
+  '/site.webmanifest':'application/manifest+json'
+};
+for (const [path,type] of Object.entries(iconPaths)){
+  const res=await get(path);
+  assert.equal(res.status,200,path+' should be 200');
+  assert.match(res.headers.get('content-type')||'', new RegExp(type.replace('+','\\+')), path+' content-type');
+  assert.match(res.headers.get('cache-control')||'', /max-age/, path+' should be cacheable');
+}
+const ico=Buffer.from(await (await get('/favicon.ico')).arrayBuffer());
+assert.equal(ico[0],0); assert.equal(ico[1],0); assert.equal(ico[2],1); assert.equal(ico[3],0);
+assert.ok(ico[4]>=3, 'favicon.ico should include 16, 32 and 48 px images');
+assert.match(await (await get('/favicon.svg')).text(), /#ff854a/);
+assert.match(await (await get('/favicon.svg')).text(), /viewBox="0 0 40 40"/);
+const manifest=await (await get('/site.webmanifest')).json();
+assert.equal(manifest.name,'Zaki News');
+assert.equal(manifest.theme_color,'#F04E23');
+assert.equal(manifest.background_color,'#100f10');
+for (const path of ['/','/?lang=en','/article/openai-dots-chatgpt-plus?lang=en','/article/openai-dots-chatgpt-plus-so','/unlocks','/top-assets?lang=en']){
+  const html=await (await get(path)).text();
+  assert.match(html,/rel="icon"[^>]*href="\/favicon\.ico"/, path+' favicon.ico link');
+  assert.match(html,/href="\/favicon\.svg"/, path+' favicon.svg link');
+  assert.match(html,/rel="apple-touch-icon"/, path+' apple-touch-icon link');
+  assert.match(html,/rel="manifest"[^>]*href="\/site\.webmanifest"/, path+' webmanifest link');
+  assert.match(html,/theme-color[^>]*#F04E23/, path+' theme-color');
+}
 assert.match(await (await get('/studio')).text(),/Ku gal ChatGPT/);
 assert.match(await (await get('/studio','owner')).text(),/Maqaal cusub/);
 assert.equal((await get('/studio','other')).status,403);
