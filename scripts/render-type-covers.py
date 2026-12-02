@@ -1,4 +1,15 @@
 #!/usr/bin/env python3
+"""DEPRECATED. Do not run this script.
+
+Typographic text-card covers were retired after the 25 Nov 2026 Cointelegraph-style
+illustrated thumbnails were approved. New and existing story covers should be
+full-bleed editorial illustrations or real photographs (no baked-in text or
+numbers). Running this file would overwrite illustrated covers with dark
+typographic tiles.
+"""
+import sys
+sys.exit("Deprecated: do not regenerate typographic text-card covers. Use illustrated or real-photo webps instead.")
+
 """Regenerate typographic story covers at 16:10 with a top-safe text area."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageColor

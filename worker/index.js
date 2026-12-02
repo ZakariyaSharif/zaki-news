@@ -47,6 +47,9 @@ function allowedFormOrigin(req,ctx){
 }
 const https = value => { try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? url.href : ''; } catch { return ''; } };
 const wordCount = a => Math.max(1,Math.ceil(a.body.trim().split(/\s+/).length/220));
+// Full-bleed illustrated (or real-photo) story covers. ed-type-thumb only sets
+// object-fit so the picture fills the card. Never add typographic text tiles
+// to this set, and do not run scripts/render-type-covers.py over these files.
 const typeCoverNames=new Set([
   'anthropic-debut.webp','btc-drop-24.webp','btc-etf-outflows-24.webp','btc-pce-25.webp',
   'btc-rebound-23.webp','btc-session.webp','bullpen-24.webp','doj-binance-24.webp',
@@ -61,7 +64,13 @@ const typeThumbAttrs=(src,attributes='')=>{
   if(/\bclass="/.test(attributes)) return attributes.replace(/\bclass="/,'class="ed-type-thumb ');
   return (attributes?attributes+' ':'')+'class="ed-type-thumb"';
 };
-const storyImage = (a, attributes='loading="lazy"') => '<img src="'+escape(a.image)+'" alt="'+escape(a.image_alt)+'" '+typeThumbAttrs(a.image,attributes)+'>';
+// Future articles default to this illustrated/photo cover, never a text card.
+const DEFAULT_STORY_IMAGE='/images/bitcoin.webp';
+const storyImage = (a, attributes='loading="lazy"') => {
+  const src=a.image||DEFAULT_STORY_IMAGE;
+  const alt=a.image_alt||defaultAlt.bitcoin||'';
+  return '<img src="'+escape(src)+'" alt="'+escape(alt)+'" '+typeThumbAttrs(src,attributes)+'>';
+};
 const section = (title, href='', label='Dhammaan eeg →') => '<div class="section-title"><h2>'+escape(title)+'</h2>'+(href ? '<a href="'+href+'">'+label+'</a>':'')+'</div>';
 const readingLabel = (ctx,a) => { const n=wordCount(a); return t(ctx, n+' daqiiqo oo akhris ah', n===1?'1-minute read':n+'-minute read'); };
 const meta = (a,profile,ctx) => '<div class="meta">'+(profile?.author===a.author?'<a class="text-link" href="/author">'+escape(a.author)+'</a>':escape(a.author))+' · '+(a.sample ? t(ctx,'Maqaal tusaale ah','Sample article') : '<time datetime="'+escape(a.published_at)+'">'+date(a.published_at,ctx.lang)+'</time>')+' · '+readingLabel(ctx,a)+'</div>';

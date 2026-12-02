@@ -372,6 +372,9 @@ for (const [language, entry, other] of [['en', pceEn, pceSo], ['so', pceSo, pceE
   });
 }
 
+// Illustrated full-bleed covers for these stories. Keep them in the cover-crop
+// set so Latest thumbs fill the card. New stories must ship an illustrated
+// webp or a real photograph, never a typographic text card.
 if (typeof typeCoverNames !== 'undefined') {
   for (const name of ['btc-etf-dec1.webp', 'btc-60k-dec2.webp', 'nvidia-kyber-dec1.webp', 'openai-dots-dec2.webp', 'eu-ai-act-dec2.webp']) typeCoverNames.add(name);
 }

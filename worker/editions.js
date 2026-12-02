@@ -617,7 +617,7 @@ function homeFeatureCard(ctx,a,pool){
   const story=storyCardImage(a,pool);
   const img=story.image
     ? '<img src="'+escape(story.image)+'" alt="'+escape(story.image_alt||'')+'" '+typeThumbAttrs(story.image,'width="720" height="450" loading="lazy"')+'>'
-    : '<span class="ed-feature-fallback" aria-hidden="true">'+mark+'</span>';
+    : '<img src="'+DEFAULT_STORY_IMAGE+'" alt="" width="720" height="450" loading="lazy">';
   const cat=a.sample?t(ctx,'Hagahan','Guide'):categoryName(ctx,a.category);
   return '<a class="ed-feature" href="'+storyUrl(a)+'">'+
     img+
@@ -631,7 +631,7 @@ function homeMiniCard(ctx,a,pool){
   const story=storyCardImage(a,pool);
   const img=story.image
     ? '<img src="'+escape(story.image)+'" alt="'+escape(story.image_alt||'')+'" '+typeThumbAttrs(story.image,'width="360" height="220" loading="lazy"')+'>'
-    : '<span class="ed-mini-fallback" aria-hidden="true">'+mark+'</span>';
+    : '<img src="'+DEFAULT_STORY_IMAGE+'" alt="" width="360" height="220" loading="lazy">';
   return '<a class="ed-mini" href="'+storyUrl(a)+'">'+
     img+
     '<span class="ed-mini-copy"><h3>'+escape(a.title)+'</h3>'+homeSectionMeta(ctx,a)+'</span></a>';
@@ -712,9 +712,9 @@ function editorialHome(ctx, list, snapshot, videos){
   const items=rest.map(a=>{
     const when=a.sample?'':date(a.published_at,ctx.lang);
     const mins=t(ctx, wordCount(a)+' daqiiqo', wordCount(a)==1?'1 min':wordCount(a)+' min');
-    const thumb=a.image
-      ? '<img '+typeThumbAttrs(a.image,'class="ed-item-thumb"')+' src="'+escape(a.image)+'" alt="'+escape(a.image_alt||'')+'" width="96" height="72" loading="lazy">'
-      : '<span class="ed-item-thumb ed-item-thumb-empty" aria-hidden="true"></span>';
+    // Default to an illustrated/photo cover, never an empty typographic tile.
+    const cover=a.image||DEFAULT_STORY_IMAGE;
+    const thumb='<img '+typeThumbAttrs(cover,'class="ed-item-thumb"')+' src="'+escape(cover)+'" alt="'+escape(a.image_alt||'')+'" width="96" height="72" loading="lazy">';
     return '<li><a href="'+storyUrl(a)+'">'+thumb+'<span class="ed-item-copy"><h3>'+escape(a.title)+'</h3><span class="ed-item-meta">'+clock+' '+mins+(when?' <i>·</i> '+when:'')+'</span></span></a></li>';
   }).join('');
   return '<div class="ed-home">'+

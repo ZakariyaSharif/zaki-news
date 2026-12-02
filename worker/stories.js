@@ -1,5 +1,9 @@
 export const categories = ['Bitcoin', 'Ethereum', 'Markets', 'Regulation', 'Guides', 'Solana', 'XRP', 'BNB', 'Cardano', 'Dogecoin', 'Tether', 'Crypto', 'Stocks', 'Forex', 'Economy', 'Central Banks', 'Tech', 'Politics', 'Halal', 'Haram', 'Mashbooh', 'Education'];
 export const categoryLabels = {Bitcoin:'Bitcoin', Ethereum:'Ethereum', Markets:'Suuqyada', Regulation:'Xeerarka', Guides:'Hagayaasha', Solana:'Solana', XRP:'XRP', BNB:'BNB', Cardano:'Cardano', Dogecoin:'Dogecoin', Tether:'Tether', Crypto:'Crypto', Stocks:'Saamiyada', Forex:'Forex', Economy:'Dhaqaalaha', 'Central Banks':'Bangiyada Dhexe', Tech:'Tignoolajiyada', Politics:'Siyaasadda', Halal:'Xalaal', Haram:'Xaaraan', Mashbooh:'Mashbooh',Education:'Waxbarasho'};
+// Studio theme images are full-bleed photos under /images/{name}.webp (coins,
+// NYSE flag, US Capitol, etc.). New studio articles default to one of these,
+// never to a typographic text card. Story-specific covers must be illustrated
+// or real-photo webps — do not use scripts/render-type-covers.py.
 export const imageNames = ['bitcoin', 'ethereum', 'security', 'markets', 'regulation-capitol'];
 const sample = (slug, title, summary, category, image, image_alt, body) => ({
   slug, title, summary, category, image: '/images/' + image + '.webp', image_alt,
