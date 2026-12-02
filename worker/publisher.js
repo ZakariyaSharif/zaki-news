@@ -249,7 +249,7 @@ const resourceGroups = [
       ],
       [
         "Trezor",
-        "https://trezorio.refr.cc/default/u/zakariya",
+        "https://affil.trezor.io/SH18P",
         "/brand-logo/hw-t.png",
         ["Boorso hardware wallet", "Hardware wallet"]
       ],

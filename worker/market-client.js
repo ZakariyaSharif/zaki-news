@@ -188,9 +188,11 @@ function chartWorkbench(panel){
   const rsiCanvas=panel.querySelector('.chart-rsi');
   const macdCanvas=panel.querySelector('.chart-macd');
   const enabled=new Set(['volume']);
-  const viewButtons=Object.fromEntries(Array.from(panel.querySelectorAll('[data-view]'),button=>[button.dataset.view,button]));
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
   let start=0,count=0;
+  let autoScale=true,rangeMin=0,rangeMax=1,selectedDrawing=null,priceDrag=null;
+  const brandOrange='#f04e23';
+  const usingCursor=()=>!tool||tool==='cursor';
   function initialCount(){return Math.min(95,Math.ceil(data.length*.7));}
   function minCount(){return Math.min(8,data.length);}
   function setView(first,size){
@@ -201,6 +203,24 @@ function chartWorkbench(panel){
   function resetView(){
     const size=Math.max(minCount(),initialCount());
     setView(data.length-size,size);
+    autoScale=true;selectedDrawing=null;priceDrag=null;
+  }
+  function zoomPrice(factor,anchor){
+    if(!plot)return;
+    const lo=plot.rangeMin,hi=plot.rangeMax,span=hi-lo||Math.abs(hi)*0.01||1;
+    const mid=Number.isFinite(anchor)?anchor:(lo+hi)/2;
+    const t=clamp((mid-lo)/span,0.05,0.95);
+    const next=Math.max(Math.abs(mid)*1e-6||1e-6,span*factor);
+    autoScale=false;
+    rangeMin=mid-next*t;
+    rangeMax=rangeMin+next;
+  }
+  function syncViewButtons(){
+    panel.querySelectorAll('[data-view="in"]').forEach(b=>b.disabled=!count||count<=minCount());
+    panel.querySelectorAll('[data-view="out"]').forEach(b=>b.disabled=!count||count>=data.length);
+    panel.querySelectorAll('[data-view="reset"]').forEach(b=>b.disabled=!count);
+    const del=panel.querySelector('[data-draw-action="delete"]');
+    if(del)del.disabled=!selectedDrawing;
   }
   function zoom(factor,fraction=.5){
     if(!count)return;
@@ -230,7 +250,7 @@ function chartWorkbench(panel){
   const storageKey='zaki-chart-drawings-v1';
   try {
     for(const [key,items] of JSON.parse(localStorage.getItem(storageKey)||'[]')){
-      if(Array.isArray(items))drawings.set(key,items.filter(item=>['level','trend','measure','fib'].includes(item?.tool)&&[item.a,item.b].every(p=>Number.isFinite(p?.time)&&Number.isFinite(p?.price))));
+      if(Array.isArray(items))drawings.set(key,items.filter(item=>['level','trend','measure','fib','vertical','rect'].includes(item?.tool)&&[item.a,item.b].every(p=>Number.isFinite(p?.time)&&Number.isFinite(p?.price))));
     }
   } catch {}
   function saveDrawings(){try{localStorage.setItem(storageKey,JSON.stringify([...drawings]));}catch{}}
@@ -261,53 +281,116 @@ function chartWorkbench(panel){
   }
   renderPins();
   function drawingState(next){
-    editing=null;dragOrigin=null;tool=next;anchor=null;cursor=null;
-    const label=panel.querySelector('[data-tools-label]');
-    const active=Array.from(panel.querySelectorAll('[data-draw-tool]')).find(button=>button.dataset.drawTool===tool);
-    label.textContent=active?active.textContent:t('Sawir','Draw');
+    editing=null;dragOrigin=null;tool=next==='cursor'?'':next;anchor=null;cursor=null;
+    if(tool)selectedDrawing=null;
     canvas.classList.toggle('drawing-active',Boolean(tool));
-    panel.querySelectorAll('[data-draw-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.drawTool===tool)));
-    drawingHint.textContent=tool?t('Guji jaantuska si aad u doorato barta.','Click the chart to place a point.'):'';
+    panel.querySelectorAll('[data-draw-tool]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.drawTool==='cursor'&&!tool)||b.dataset.drawTool===tool)));
+    drawingHint.textContent=tool?t('Guji ama jiid jaantuska si aad u sawirto.','Click or drag on the chart to draw.'):'';
   }
   function drawAnnotations(left,right,top,bottom,x,y){
     const items=[...(drawings.get(drawingKey())||[])];
-    if(anchor&&cursor)items.push({tool,a:anchor,b:cursor});
+    if(anchor&&cursor&&tool)items.push({tool,a:anchor,b:cursor,preview:true});
     const position=p=>{const index=data.findIndex(row=>row[0]===p.time);return index<0?NaN:x(index);};
     c.save();c.beginPath();c.rect(left,top,right-left,bottom-top);c.clip();
-    c.strokeStyle='#8b65d5';c.fillStyle='#8651d0';c.lineWidth=1.5;
     function segment(x1,y1,x2,y2){
       c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
     }
     function handle(px,py){
-      c.save();c.fillStyle= getComputedStyle(panel).getPropertyValue('--panel');c.beginPath();c.arc(px,py,4,0,2*Math.PI);c.fill();c.stroke();c.restore();
+      c.save();c.fillStyle=getComputedStyle(panel).getPropertyValue('--panel');c.beginPath();c.arc(px,py,4.5,0,2*Math.PI);c.fill();c.stroke();c.restore();
     }
+    const palette={level:'#387dbb',trend:'#4675cf',fib:'#8758b7',measure:'#238582',vertical:'#c0782a',rect:'#3d8a7a'};
     for(const item of items){
       const {a,b}=item,ay=y(a.price),ax=position(a);
-      c.strokeStyle=({level:'#387dbb',trend:'#4675cf',fib:'#8758b7',measure:'#238582'})[item.tool];c.fillStyle=c.strokeStyle;
-      if(Number.isFinite(ax))handle(ax,ay);
-      if(item.tool==='level'){segment(left,ay,right,ay);c.fillText(usd(a.price),left+6,ay-5);continue;}
-      const bx=position(b),by=y(b.price);
+      const active=item===selectedDrawing||item.preview;
+      c.strokeStyle=active?brandOrange:(palette[item.tool]||brandOrange);
+      c.fillStyle=c.strokeStyle;c.lineWidth=active?2:1.5;
+      if(item.tool==='level'){
+        if(Number.isFinite(ay)){segment(left,ay,right,ay);c.fillText(usd(a.price),left+6,ay-5);if(Number.isFinite(ax))handle(ax,ay);}
+        continue;
+      }
+      if(item.tool==='vertical'){
+        if(Number.isFinite(ax)){segment(ax,top,ax,bottom);handle(ax,(top+bottom)/2);}
+        continue;
+      }
+      const bx=position(b||a),by=y((b||a).price);
       if(!Number.isFinite(ax)||!Number.isFinite(bx))continue;
-      handle(bx,by);
-      if(item.tool==='measure'||item.tool==='fib'){
-        c.save();c.globalAlpha=.09;c.fillRect(Math.min(ax,bx),Math.min(ay,by),Math.abs(bx-ax),Math.abs(by-ay));c.restore();
+      if(item.tool==='rect'||item.tool==='measure'||item.tool==='fib'){
+        c.save();c.globalAlpha=item.tool==='rect'?0.14:0.09;c.fillRect(Math.min(ax,bx),Math.min(ay,by),Math.abs(bx-ax)||1,Math.abs(by-ay)||1);c.restore();
+      }
+      if(item.tool==='rect'){
+        c.strokeRect(Math.min(ax,bx)+0.5,Math.min(ay,by)+0.5,Math.abs(bx-ax)||1,Math.abs(by-ay)||1);
+        handle(ax,ay);handle(bx,by);continue;
       }
       if(item.tool==='fib'){
+        handle(ax,ay);handle(bx,by);
         for(const ratio of [0,.236,.382,.5,.618,.786,1]){
           const py=y(a.price+(b.price-a.price)*ratio);
           segment(Math.min(ax,bx),py,Math.max(ax,bx),py);
           c.fillText((ratio*100).toFixed(1)+'% · '+usd(a.price+(b.price-a.price)*ratio),Math.min(ax,bx)+4,py-4);
         }
-      }else{
-        segment(ax,ay,bx,by);
-        if(item.tool==='measure'){
-          const delta=b.price-a.price;
-          const minutes=Math.round(Math.abs(b.time-a.time)/60);
-          c.fillText((delta>=0?'+':'−')+usd(Math.abs(delta))+' · '+(100*delta/a.price).toFixed(2)+'% · '+(minutes>=1440?(minutes/1440).toFixed(1)+'d':minutes>=60?(minutes/60).toFixed(1)+'h':minutes+'m'),Math.min(ax,bx),Math.min(ay,by)-7);
-        }
+        continue;
+      }
+      handle(ax,ay);handle(bx,by);
+      segment(ax,ay,bx,by);
+      if(item.tool==='measure'){
+        const delta=b.price-a.price;
+        const minutes=Math.round(Math.abs(b.time-a.time)/60);
+        c.fillText((delta>=0?'+':'−')+usd(Math.abs(delta))+' · '+(100*delta/a.price).toFixed(2)+'% · '+(minutes>=1440?(minutes/1440).toFixed(1)+'d':minutes>=60?(minutes/60).toFixed(1)+'h':minutes+'m'),Math.min(ax,bx),Math.min(ay,by)-7);
       }
     }
     c.restore();
+  }
+  function invertPrice(py){
+    if(!plot)return null;
+    return plot.rangeMin+(plot.bottom-py)/(plot.bottom-plot.top)*(plot.rangeMax-plot.rangeMin);
+  }
+  function onPriceScale(event){
+    return plot&&event.offsetX>=plot.right-2;
+  }
+  function hitDrawing(event){
+    if(!plot||!data.length)return null;
+    const items=drawings.get(drawingKey())||[];
+    const {left,right,top,bottom,step}=plot;
+    const xOf=time=>{const i=data.findIndex(row=>row[0]===time);return i<0?NaN:plot.left+(i-start+.5)*step;};
+    const near=(x1,y1,x2,y2,tol=8)=>Math.hypot(x1-x2,y1-y2)<=tol;
+    const nearLine=(px,py,x1,y1,x2,y2)=>{
+      const dx=x2-x1,dy=y2-y1,len2=dx*dx+dy*dy||1;
+      const t=clamp(((px-x1)*dx+(py-y1)*dy)/len2,0,1);
+      return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))<=7;
+    };
+    const px=event.offsetX,py=event.offsetY;
+    for(const item of [...items].reverse()){
+      const ax=xOf(item.a.time),ay=plot.bottom-(item.a.price-plot.rangeMin)/(plot.rangeMax-plot.rangeMin||1)*(plot.bottom-plot.top);
+      const b=item.b||item.a;
+      const bx=xOf(b.time),by=plot.bottom-(b.price-plot.rangeMin)/(plot.rangeMax-plot.rangeMin||1)*(plot.bottom-plot.top);
+      if(item.tool==='level'&&Number.isFinite(ay)){
+        if(Number.isFinite(ax)&&near(px,py,ax,ay))return {item,key:'a'};
+        if(px>=left&&px<=right&&Math.abs(py-ay)<=6)return {item,key:'body'};
+      }else if(item.tool==='vertical'&&Number.isFinite(ax)){
+        if(near(px,py,ax,(top+bottom)/2))return {item,key:'a'};
+        if(py>=top&&py<=bottom&&Math.abs(px-ax)<=6)return {item,key:'body'};
+      }else if(item.tool==='rect'||item.tool==='fib'||item.tool==='measure'){
+        if(Number.isFinite(ax)&&near(px,py,ax,ay))return {item,key:'a'};
+        if(Number.isFinite(bx)&&near(px,py,bx,by))return {item,key:'b'};
+        const rx=Math.min(ax,bx),ry=Math.min(ay,by),rw=Math.abs(bx-ax),rh=Math.abs(by-ay);
+        if(px>=rx-4&&px<=rx+rw+4&&py>=ry-4&&py<=ry+rh+4){
+          const onEdge=Math.abs(px-rx)<=5||Math.abs(px-(rx+rw))<=5||Math.abs(py-ry)<=5||Math.abs(py-(ry+rh))<=5;
+          if(onEdge||item.tool!=='rect'||(px>rx&&px<rx+rw&&py>ry&&py<ry+rh))return {item,key:'body'};
+        }
+      }else if(Number.isFinite(ax)&&Number.isFinite(bx)){
+        if(near(px,py,ax,ay))return {item,key:'a'};
+        if(near(px,py,bx,by))return {item,key:'b'};
+        if(nearLine(px,py,ax,ay,bx,by))return {item,key:'body'};
+      }
+    }
+    return null;
+  }
+  function deleteSelected(){
+    if(!selectedDrawing)return;
+    const items=drawings.get(drawingKey())||[];
+    const index=items.indexOf(selectedDrawing);
+    if(index>=0){items.splice(index,1);saveDrawings();}
+    selectedDrawing=null;draw();
   }
   function exponentialAverage(values,period){
     let seen=0,seed=0,value=0;
@@ -393,11 +476,13 @@ function chartWorkbench(panel){
   function draw(){
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=devicePixelRatio||1;
     plot=null;
-    viewButtons.in.disabled=!count||count<=minCount();
-    viewButtons.out.disabled=!count||count>=data.length;
-    viewButtons.reset.disabled=!count;
+    syncViewButtons();
     if(!w||!h)return;
-    canvas.width=w*dpr;canvas.height=h*dpr;c.scale(dpr,dpr);
+    const bw=Math.round(w*dpr),bh=Math.round(h*dpr);
+    if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;}
+    else c.setTransform(1,0,0,1,0,0);
+    c.clearRect(0,0,bw,bh);
+    c.setTransform(dpr,0,0,dpr,0,0);
     if(data.length<2)return;
     const theme=getComputedStyle(panel);
     const left=7,right=w-71,top=10,bottom=enabled.has('volume')?h-82:h-34,volumeTop=h-66,base=h-29;
@@ -416,14 +501,21 @@ function chartWorkbench(panel){
         if(line.length){lows.push(Math.min(...line));highs.push(Math.max(...line));}
       }
     }
-    const min=Math.min(...lows),max=Math.max(...highs),pad=(max-min||max*.01)*.07;
-    const y=n=>bottom-(n-min+pad)/(max-min+2*pad)*(bottom-top);
+    const fittedMin=Math.min(...lows),fittedMax=Math.max(...highs),pad=(fittedMax-fittedMin||fittedMax*.01)*.07;
+    if(autoScale||!(rangeMax>rangeMin)){
+      rangeMin=fittedMin-pad;rangeMax=fittedMax+pad;autoScale=true;
+    }
+    const min=rangeMin,max=rangeMax;
+    const y=n=>bottom-(n-min)/(max-min||1)*(bottom-top);
     const step=(right-left)/count,x=i=>left+(i-start+.5)*step;
-    plot={left,right,top,bottom,step,min,max,pad};
+    plot={left,right,top,bottom,step,min,max,pad,rangeMin,rangeMax};
+    canvas.dataset.autoScale=String(autoScale);
+    canvas.dataset.rangeMin=String(rangeMin);
+    canvas.dataset.rangeMax=String(rangeMax);
     const maxVolume=Math.max(1,...visible.map(r=>r[5]));
     c.font='11px Inter, sans-serif';c.fillStyle=theme.getPropertyValue('--dim');c.strokeStyle=theme.getPropertyValue('--line');
     for(let i=0;i<=5;i++){
-      const at=min-pad+(max-min+2*pad)*i/5,py=y(at);
+      const at=min+(max-min)*i/5,py=y(at);
       c.beginPath();c.moveTo(left,py);c.lineTo(right,py);c.stroke();
       c.fillText(usd(at),right+5,py+4);
     }
@@ -469,7 +561,12 @@ function chartWorkbench(panel){
     drawMacd(w,dpr,x,theme);
     const [time,low,high,open,close,volume]=data[index];
     if(selected>=0){
-      c.strokeStyle=theme.getPropertyValue('--dim');c.setLineDash([4,4]);c.beginPath();c.moveTo(x(index),top);c.lineTo(x(index),base);c.stroke();c.setLineDash([]);
+      const px=x(index);
+      const hoverPrice=cursor?cursor.price:close;
+      const py=y(hoverPrice);
+      c.strokeStyle=theme.getPropertyValue('--dim');c.setLineDash([4,4]);
+      c.beginPath();c.moveTo(px,top);c.lineTo(px,base);c.moveTo(left,py);c.lineTo(right,py);c.stroke();c.setLineDash([]);
+      c.fillStyle=brandOrange;c.fillRect(right,py-9,w-right,18);c.fillStyle='#fff';c.fillText(usd(hoverPrice),right+4,py+4);
     }
     const compact=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2});
     readout.textContent=labels.format(time*1000)+' UTC · O '+usd(open)+' · H '+usd(high)+' · L '+usd(low)+' · C '+usd(close)+(enabled.has('volume')?' · Vol '+compact.format(volume):'')+[...enabled].filter(name=>name!=='volume').map(name=>{const v=indicators[name][index];return ' · '+({ema:'EMA 20',sma:'SMA 50',rsi:'RSI 14',macd:'MACD'}[name])+' '+(v===null?'—':name==='rsi'?v.toFixed(1):usd(v));}).join('');
@@ -520,10 +617,14 @@ function chartWorkbench(panel){
       savePins();
       renderPins();return;
     }
-    if(button.dataset.drawTool){if(!favorites.has(button.dataset.drawTool)){favorites.add(button.dataset.drawTool);savePins();renderPins();}const menu=button.closest('details');if(menu)menu.open=false;drawingState(tool===button.dataset.drawTool?'':button.dataset.drawTool);draw();}
+    if(button.dataset.drawTool){
+      const next=button.dataset.drawTool==='cursor'?'':button.dataset.drawTool;
+      drawingState(tool===next?'':next);draw();return;
+    }
     if(button.dataset.drawAction){
+      if(button.dataset.drawAction==='delete'){deleteSelected();return;}
       const items=drawings.get(drawingKey())||[];
-      if(button.dataset.drawAction==='clear')items.length=0;else items.pop();
+      if(button.dataset.drawAction==='clear'){items.length=0;selectedDrawing=null;}else items.pop();
       saveDrawings();drawingState(tool);draw();
     }
     if(button.dataset.history){
@@ -556,22 +657,25 @@ function chartWorkbench(panel){
     if(!plot)return null;
     const {left,right,top,bottom,step,min,max,pad}=plot;
     const {offsetX:px,offsetY:py}=event;
-    if(px<left||px>=right||py<top||py>bottom)return null;
+    const inPlotX=px>=left&&px<right,inPlotY=py>=top&&py<=bottom;
+    if(!inPlotX)return null;
     const index=start+clamp(Math.floor((px-left)/step),0,count-1);
-    return {time:data[index][0],price:Math.max(Number.EPSILON,min-pad+(bottom-py)/(bottom-top)*(max-min+2*pad))};
+    const price=Math.max(Number.EPSILON,plot.rangeMin+(bottom-clamp(py,top,bottom))/(bottom-top)*(plot.rangeMax-plot.rangeMin));
+    return {time:data[index][0],price,inPlot:inPlotY};
   }
   function placeAnnotation(event){
     if(!tool)return;
     const placed=point(event);
     if(!placed)return;
-    if(tool!=='level'&&!anchor){
+    const oneShot=tool==='level'||tool==='vertical';
+    if(!oneShot&&!anchor){
       anchor=placed;cursor=placed;
       drawingHint.textContent=t('Dooro barta labaad.','Place the second point.');
     }else{
       const items=drawings.get(drawingKey())||[];
       items.push({tool,a:anchor||placed,b:placed});
       drawings.set(drawingKey(),items);
-      saveDrawings();drawingState('');
+      saveDrawings();selectedDrawing=items.at(-1);drawingState('');
     }
     draw();
   }
@@ -586,19 +690,23 @@ function chartWorkbench(panel){
   }
   canvas.addEventListener('pointerdown',event=>{
     if(!plot||event.button!==0)return;
+    if(onPriceScale(event)){
+      priceDrag={y:event.offsetY,min:plot.rangeMin,max:plot.rangeMax,id:event.pointerId};
+      canvas.setPointerCapture(event.pointerId);
+      return;
+    }
     if(!pointers.size){
       if(!tool){
-        const items=drawings.get(drawingKey())||[];
-        for(const item of [...items].reverse()){
-          for(const key of (item.tool==='level'?['a']:['b','a'])){
-            const p=item[key],i=data.findIndex(row=>row[0]===p.time);
-            if(i<0)continue;
-            const x=plot.left+(i-start+.5)*plot.step,y=plot.bottom-(p.price-plot.min+plot.pad)/(plot.max-plot.min+2*plot.pad)*(plot.bottom-plot.top);
-            if(Math.hypot(event.offsetX-x,event.offsetY-y)<=10){editing={item,key,original:p,id:event.pointerId};break;}
-          }
-          if(editing)break;
+        const hit=hitDrawing(event);
+        if(hit){
+          selectedDrawing=hit.item;
+          if(hit.key==='a'||hit.key==='b')editing={item:hit.item,key:hit.key,original:hit.item[hit.key],id:event.pointerId};
+          canvas.setPointerCapture(event.pointerId);
+          draw();
+          return;
         }
-      }else if(tool!=='level'&&!anchor){dragOrigin={p:point(event),x:event.offsetX,y:event.offsetY};}
+        selectedDrawing=null;
+      }else if(tool!=='level'&&tool!=='vertical'&&!anchor){dragOrigin={p:point(event),x:event.offsetX,y:event.offsetY};}
     }else{dragOrigin=null;}
     pointers.set(event.pointerId,event.offsetX);
     canvas.setPointerCapture(event.pointerId);
@@ -606,6 +714,16 @@ function chartWorkbench(panel){
   });
   canvas.addEventListener('pointermove',event=>{
     if(!plot)return;
+    canvas.classList.toggle('price-scale-cursor',onPriceScale(event)&&!tool);
+    if(priceDrag?.id===event.pointerId){
+      const span=priceDrag.max-priceDrag.min||1;
+      const factor=Math.exp(clamp(event.offsetY-priceDrag.y,-400,400)*0.008);
+      const mid=(priceDrag.min+priceDrag.max)/2;
+      autoScale=false;
+      rangeMin=mid-span*factor/2;
+      rangeMax=mid+span*factor/2;
+      draw();return;
+    }
     if(editing?.id===event.pointerId){
       const p=point(event);if(p)editing.item[editing.key]=p;
       draw();return;
@@ -614,15 +732,16 @@ function chartWorkbench(panel){
     if(pointers.has(event.pointerId)){
       pointers.set(event.pointerId,event.offsetX);
       const [a,b]=pointers.values(),width=plot.right-plot.left;
-      if(gesture.pinch&&b!==undefined){
+      if(gesture?.pinch&&b!==undefined){
         const distance=Math.max(1,Math.abs(a-b));
         const size=clamp(Math.round(gesture.count*gesture.distance/distance),minCount(),data.length);
         const held=gesture.start+gesture.count*clamp((gesture.center-plot.left)/width,0,1);
         setView(held-size*clamp(((a+b)/2-plot.left)/width,0,1),size);
         draw();return;
       }
-      if(!tool&&(gesture.dragged||Math.abs(a-gesture.center)>3)){
+      if(!tool&&gesture&&(gesture.dragged||Math.abs(a-gesture.center)>3)){
         gesture.dragged=true;
+        canvas.classList.add('panning');
         setView(gesture.start-(a-gesture.center)*gesture.count/width,gesture.count);
         draw();return;
       }
@@ -631,18 +750,24 @@ function chartWorkbench(panel){
     selected=clamp(start+Math.floor((event.offsetX-plot.left)/plot.step),start,start+count-1);draw();
   });
   function endPointer(event){
+    if(priceDrag?.id===event.pointerId){priceDrag=null;return;}
     if(!pointers.has(event.pointerId))return;
     if(editing?.id===event.pointerId){
       if(event.type==='pointerup')saveDrawings();else editing.item[editing.key]=editing.original;
       editing=null;pointers.delete(event.pointerId);beginGesture();draw();return;
     }
     if(dragOrigin && event.type!=='pointerup'){anchor=null;cursor=null;}
-    dragOrigin=null;
+    const origin=dragOrigin;
+    const finishing=event.type==='pointerup'&&tool&&(anchor||origin?.p)&&!gesture?.pinch;
     const tap=event.type==='pointerup'&&!gesture?.pinch&&!gesture?.dragged;
+    dragOrigin=null;canvas.classList.remove('panning');
     pointers.delete(event.pointerId);
     beginGesture();
     if(gesture)gesture.dragged=true;
-    if(tap&&tool)placeAnnotation(event);
+    if(finishing){
+      if(!anchor&&origin?.p)anchor=origin.p;
+      if(point(event)||cursor)placeAnnotation(event);
+    }else if(tap&&tool)placeAnnotation(event);
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,endPointer);
   canvas.addEventListener('pointerleave',()=>{if(!pointers.size){selected=-1;cursor=null;draw();}});
@@ -651,6 +776,10 @@ function chartWorkbench(panel){
     if(!plot||!event.deltaY)return;
     event.preventDefault();
     const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1);
+    if(onPriceScale(event)){
+      zoomPrice(Math.exp(clamp(delta,-600,600)*.0025),invertPrice(event.offsetY));
+      draw();return;
+    }
     const now=Date.now();
     if(wheelSize===null||count!==wheelCount||now-lastWheel>350)wheelSize=count;
     wheelSize=clamp(wheelSize*Math.exp(clamp(delta,-600,600)*.0025),minCount(),data.length);
@@ -658,8 +787,15 @@ function chartWorkbench(panel){
     zoom(wheelSize/count,fraction);
     wheelCount=count;lastWheel=now;
   },{passive:false});
+  canvas.addEventListener('dblclick',event=>{
+    if(!plot||event.button)return;
+    event.preventDefault();
+    if(onPriceScale(event)){autoScale=true;draw();return;}
+    resetView();draw();
+  });
   canvas.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&tool){drawingState('');draw();return;}
+    if(event.key==='Escape'){if(tool){drawingState('');draw();}else if(selectedDrawing){selectedDrawing=null;draw();}return;}
+    if((event.key==='Delete'||event.key==='Backspace')&&selectedDrawing){event.preventDefault();deleteSelected();return;}
     if(!count)return;
     if(['+','=','-','0','Home'].includes(event.key)){
       event.preventDefault();
