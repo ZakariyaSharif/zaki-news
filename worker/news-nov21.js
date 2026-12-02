@@ -373,7 +373,7 @@ for (const [language, entry, other] of [['en', pceEn, pceSo], ['so', pceSo, pceE
 }
 
 if (typeof typeCoverNames !== 'undefined') {
-  for (const name of ['buffett-96.webp', 'btc-etf-dec1.webp', 'btc-60k-dec2.webp']) typeCoverNames.add(name);
+  for (const name of ['btc-etf-dec1.webp', 'btc-60k-dec2.webp', 'nvidia-kyber-dec1.webp', 'openai-dots-dec2.webp', 'eu-ai-act-dec2.webp']) typeCoverNames.add(name);
 }
 
 novemberStory('Stocks', 'buffett-96', [
@@ -542,3 +542,155 @@ Waxay ka dhigan tahay
 Tirooyinka December waxay muujinayaan in iibinta ETF-yada spot Bitcoin aysan joogsan dhammaadka bisha. IBIT ayaa mar kale qaaday inta badan ka saarista, inkasta oo dhowr sanduuq oo kale ay lacag soo qaateen. Badeecadaha ether-ka, dhanka kale, waxay ku dhow yihiin inaysan isbeddelin kadib ka saaris aad u weyn 30 November. Taxane 10 maalmood ah oo ku dhawaad $4.18 bilyan laga saaray, oo ku koraya rikoorkii Nofeembar, waa calaamad in dalabka sanduuqyada rasmiga ah uu weli daciif yahay. Kaligeed ma sheegto halka qiimaha Bitcoin uu xiga, sadarka Farside ee Arbacada ee 2 December-na weli lama buuxin.
 
 Not financial advice — DYOR`], '2026-12-02T14:00:00.000Z');
+
+novemberStory('Tech', 'nvidia-kyber-dec1', [
+  ['NVIDIA Newsroom', 'https://nvidianews.nvidia.com/news/nvidia-launches-vera-rubin-nvl72-space-computing-platform-in-partnership-with-spacex'],
+  ['NVIDIA Blog · Ian Buck', 'https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/'],
+  ['AWS', 'https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-ec2-p7-verarubin-rubin-available/'],
+  ['CNBC', 'https://www.cnbc.com/2026/12/01/nvidia-kyber-galaxy-spacex-space.html']
+], ['nvidia-spacex-kyber-galaxy', 'NVIDIA and SpaceX to send Vera Rubin computing into orbit in 2027', 'At GTC in Washington, NVIDIA unveiled Kyber Galaxy, a space-qualified Vera Rubin NVL72 system codesigned with SpaceX. The same day, AWS made Vera Rubin instances generally available on EC2.', `NVIDIA announced on Tuesday, 1 December, that it has designed a space-qualified version of its Vera Rubin NVL72 system for orbital data centers, in partnership with SpaceX.
+
+The product, called Kyber Galaxy, is part of a new NVIDIA Space Computing platform unveiled at the company’s GTC conference in Washington, D.C. NVIDIA’s official statement said Kyber Galaxy, powered by Vera Rubin NVL72 systems, connects 72 NVIDIA Rubin GPUs and 36 NVIDIA Vera CPUs as one accelerated system with NVIDIA NVLink. The company said the compact, cableless design includes radiation tolerance and single-event upset recovery, and delivers the same compute density as its terrestrial counterpart in one-third the size.
+
+Ian Buck, vice president of hyperscale and high-performance computing at NVIDIA, said at GTC that the company will send the Vera Rubin system into orbit next year, according to an NVIDIA blog post. CNBC, reporting the same announcement, said the system is designed to launch with SpaceX in 2027.
+
+Orbital data centers using Kyber Galaxy are to be integrated with SpaceX satellites that are fully solar powered and deployed to low Earth orbit, NVIDIA said, with liquid-cooling loops and deployable radiators to release heat into space. The company said the systems are meant to add inference capacity and to process Earth-observation data closer to where it is collected.
+
+## AWS puts Vera Rubin on EC2
+
+On the same day, Amazon Web Services said Amazon EC2 P7-VeraRubin UltraServers, accelerated by NVIDIA Vera Rubin NVL72, and EC2 P7-Rubin instances, accelerated by NVIDIA Rubin GPUs, are generally available.
+
+AWS said each P7-VeraRubin UltraServer connects 72 NVIDIA Rubin GPUs in a single NVLink domain, delivering 2.3 times the GPU compute and 2.4 times the GPU memory bandwidth of previous-generation P6e-GB300 UltraServers. Each P7-Rubin instance has 8 NVIDIA Rubin GPUs, with 2.6 times the GPU compute and twice the GPU memory bandwidth of P6-B300 instances, AWS said. The UltraServers are available in the US East (N. Virginia) Region and the P7-Rubin instances in the US West (Oregon) Region, through Amazon EC2 Capacity Blocks for ML.
+
+The orbital project is still a plan for 2027, not a system already in space. NVIDIA’s own statement included standard caution that some products and features remain in development and would be offered when and if they become available.
+
+What it means
+
+Tuesday’s announcements show NVIDIA pushing Vera Rubin in two directions at once: into general use on AWS for training and inference on Earth, and into a SpaceX-codesigned design meant for orbit next year. The AWS figures are for systems customers can order now. The space system’s 72-GPU, 36-CPU configuration comes from NVIDIA’s official release; a 2027 launch was confirmed by NVIDIA and by CNBC. Whether orbital data centers become a large business is still unproven, and it is not a reason by itself to buy or sell NVIDIA, SpaceX-related, or other shares.
+
+Not financial advice — DYOR`],
+['nvidia-spacex-kyber-galaxy-so', 'NVIDIA iyo SpaceX oo 2027 u diraya xisaabinta Vera Rubin orbit-ka', 'GTC-ga Washington, NVIDIA waxay daahfurtay Kyber Galaxy, oo ah nidaam Vera Rubin NVL72 oo loogu talagalay space-ka, oo ay SpaceX wada nashqadaysteen. Isla maalintaas, AWS waxay Vera Rubin ka furtay EC2.', `NVIDIA ayaa Talaadadii, 1 December, shaacisay inay nashqadaystay nooc loogu talagalay space-ka oo ah nidaamkeeda Vera Rubin NVL72, si loogu isticmaalo xarumaha xogta ee orbit-ka, iyadoo la kaashanayo SpaceX.
+
+Badeecadda, oo loo bixiyay Kyber Galaxy, waxay qayb ka tahay barnaamij cusub oo NVIDIA Space Computing ah oo lagu daahfuray shirka GTC ee shirkadda ee Washington, D.C. Ogeysiiska rasmiga ah ee NVIDIA wuxuu yiri Kyber Galaxy, oo ay wado nidaamyada Vera Rubin NVL72, wuxuu isku xiraa 72 NVIDIA Rubin GPU iyo 36 NVIDIA Vera CPU sidii hal nidaam oo degdeg ah, iyadoo la isticmaalayo NVIDIA NVLink. Shirkaddu waxay tiri nashqada is haysta, oo aan fiilo lahayn, waxaa ku jira u adkaysiga shucaaca iyo soo kabsiga khaladaadka hal dhacdo, waxayna siisaa isla cufnaanta xisaabinta ee dhulka, laakiin saddex meelood meel cabbirkeeda.
+
+Ian Buck, oo ah madaxa ku-xigeenka hyperscale iyo high-performance computing ee NVIDIA, ayaa GTC ku sheegay in shirkaddu sanadka dambe u diri doonto nidaamka Vera Rubin orbit-ka, sida blog-ga NVIDIA qoray. CNBC, oo soo warisay isla ogeysiiska, waxay tiri nidaamka waxaa loogu talagalay inuu SpaceX la baxo 2027.
+
+Xarumaha xogta ee orbit-ka ee isticmaalaya Kyber Galaxy waxaa lagu dari doonaa dayax-gacmeedyada SpaceX ee gebi ahaanba ku shaqeeya qorraxda oo la geeyo low Earth orbit, ayay NVIDIA tiri, iyadoo wareegyada qaboojinta dareeraha iyo radiators la kala bixin karo ay kulaylka u sii daayaan space-ka. Shirkaddu waxay tiri nidaamyadu waxaa loogu talagalay inay kordhiyaan awoodda inference-ka iyo inay xogta dayax-gacmeedyada ka shaqeeyaan meel u dhow halka lagu soo ururiyo.
+
+## AWS oo Vera Rubin gelisay EC2
+
+Isla maalintaas, Amazon Web Services waxay tiri Amazon EC2 P7-VeraRubin UltraServers, oo ay dardar gelisay NVIDIA Vera Rubin NVL72, iyo EC2 P7-Rubin instances, oo ay dardar gelisay NVIDIA Rubin GPUs, hadda waa la furi karo.
+
+AWS waxay tiri P7-VeraRubin UltraServer kasta wuxuu isku xiraa 72 NVIDIA Rubin GPU hal NVLink domain, isagoo siinaya 2.3 jibaar xisaabinta GPU iyo 2.4 jibaar bandwidth-ka xusuusta GPU ee P6e-GB300 UltraServers ee jiilkii hore. P7-Rubin instance kasta wuxuu leeyahay 8 NVIDIA Rubin GPU, iyo 2.6 jibaar xisaabinta GPU iyo laba jibaar bandwidth-ka xusuusta GPU ee P6-B300, ayay AWS tiri. UltraServers-ka waxaa laga heli karaa gobolka US East (N. Virginia), P7-Rubin instances-na gobolka US West (Oregon), iyadoo loo marayo Amazon EC2 Capacity Blocks for ML.
+
+Mashruuca orbit-ka weli waa qorshe 2027, ma aha nidaam durba space-ka ku jira. Ogeysiiska NVIDIA laftiisa wuxuu ku jiray digniin caadi ah in qaar ka mid ah badeecadaha iyo astaamaha ay weli horumar ku jiraan, oo la bixin doono marka ay diyaar noqdaan.
+
+Waxay ka dhigan tahay
+
+Ogeysiisyada Talaadada waxay muujinayaan in NVIDIA ay Vera Rubin u riixayso laba jiho isku mar: isticmaalka caadiga ah ee AWS ee tababarka iyo inference-ka dhulka, iyo nashqada ay SpaceX wada sameeyeen oo loogu talagalay orbit-ka sanadka dambe. Tirooyinka AWS waa nidaamyo macaamiishu hadda dalban karaan. Qaabka 72-GPU iyo 36-CPU ee nidaamka space-ka wuxuu ka yimid ogeysiiska rasmiga ah ee NVIDIA; duulimaadka 2027 waxaa xaqiijiyay NVIDIA iyo CNBC. In xarumaha xogta ee orbit-ka ay noqdaan ganacsi weyn weli lama xaqiijin, kaligedna ma aha sabab la iibsado ama la iibiyo saamiyada NVIDIA ama kuwa la xiriira.
+
+Not financial advice — DYOR`], '2026-12-02T14:40:00.000Z');
+
+novemberStory('Tech', 'eu-ai-act-dec2', [
+  ['European Commission', 'https://commission.europa.eu/news-and-media/news/ai-act-ban-nudification-apps-starts-applying-2026-12-02_en'],
+  ['European Commission · Digital Strategy', 'https://digital-strategy.ec.europa.eu/en/news/eu-ban-ai-nudification-apps-starts-apply'],
+  ['Euronews', 'https://www.euronews.com/2026/12/02/eu-ban-on-sexualised-ai-deepfake-apps-takes-effect']
+], ['eu-ai-act-nudification-ban', 'EU AI Act ban on non-consensual nudification apps starts to apply', 'From 2 December, AI systems that generate non-consensual intimate imagery or child sexual abuse material may not be placed on the EU market or used there without adequate safeguards, the European Commission said.', `A ban under the European Union’s AI Act on so-called nudification apps started to apply on Wednesday, 2 December, the European Commission said.
+
+The Commission said the rule targets AI systems that generate or manipulate realistic images, videos or audio showing an identifiable person’s intimate parts, or depicting them in sexually explicit activities, without their consent. It also covers child sexual abuse material. In a separate official press release, the Commission’s digital-strategy department said such systems cannot be placed on the EU market, put into service, or used in the EU.
+
+The shorter Commission news note said providers may no longer place these systems on the EU market unless they include adequate technical safeguards to prevent the creation of non-consensual sexual and intimate content or child sexual abuse material. The prohibition also applies to anyone who runs or uses the apps for that purpose, the Commission said.
+
+## How it will be enforced
+
+The official digital-strategy release said the bans will be enforced by national authorities in EU member states and by the AI Office. Individuals and organisations can submit a complaint to the competent authorities or go to court. Violations can be sanctioned with fines of up to €35 million or, for a company, up to 7% of its total worldwide annual turnover, the Commission said.
+
+From the first day, the Commission said it is also acting under the Digital Services Act. It has sent requests for information to Google Play, the Apple App Store, Google Search and Meta about the possible availability and spread of nudification apps on their services, and about measures taken to prevent that spread. Euronews reported the same requests and noted that a request for information is not itself a finding that the law has been broken.
+
+The Commission said non-consensual intimate material is a form of sexual violence and abuse, particularly against women, and that it can cause serious and lasting harm. This article describes the legal change. It does not describe how such systems work.
+
+What it means
+
+The 2 December start date moves a specific AI-Act ban from the statute book into force across the EU, with national authorities and the AI Office responsible for enforcement. The Commission has already used the Digital Services Act to ask large platforms about how these apps might reach users. How quickly the ban is felt in practice will depend on that enforcement, not on the announcement alone. The change is a legal and product-compliance story for AI developers, app stores and platforms that serve the EU. It is not, by itself, a signal to buy or sell any company’s shares.
+
+Not financial advice — DYOR`],
+['eu-ai-act-mamnuucida-nudification', 'Mamnuucida EU AI Act ee app-yada nudification-ka ee aan oggolaanshaha lahayn ayaa bilaabmay', 'Laga bilaabo 2 December, nidaamyada AI ee abuura sawirro gaar ah oo aan oggolaansho lahayn ama agab xadgudub carruureed lama geli karo suuqa EU, ama looma isticmaali karo, haddii aysan jirin ilaalin farsamo oo ku filan, ayay Komishanka Yurub tiri.', `Mamnuucid ku hoos jirta AI Act-ka Midowga Yurub oo ka dhan ah app-yada loo yaqaan nudification ayaa bilaabmatay Arbacadii, 2 December, ayay Komishanka Yurub sheegtay.
+
+Komishanku wuxuu yiri xeerku wuxuu ku wajahan yahay nidaamyada AI ee abuura ama wax ka beddela sawirro, muuqaallo ama maqal dhab ah oo muujinaya qaybaha gaarka ah ee qof la aqoonsan karo, ama ku sawiraya falal galmo oo cad, iyadoo aan oggolaansho laga haysan. Wuxuu kaloo daboolaa agabka xadgudubka galmada ee carruurta. Ogeysiis rasmi ah oo kale, waaxda istiraatijiyadda dhijitaalka ah ee Komishanku waxay tiri nidaamyada noocan ah lama geli karo suuqa EU, lama shaqayn karo, lagumana isticmaali karo EU dhexdeeda.
+
+Qoraalka gaaban ee Komishanku wuxuu yiri bixiyayaashu hadda kuma darin karaan nidaamyadan suuqa EU ilaa ay ku daraan ilaalin farsamo oo ku filan si looga hortago abuurista nuxur galmo iyo mid gaar ah oo aan oggolaansho lahayn, ama agab xadgudub carruureed. Mamnuucidda waxay sidoo kale khusaysaa qof kasta oo u maamula ama u isticmaala app-yada ujeeddadaas, ayay Komishanku tiri.
+
+## Sida loo dhaqangelin doono
+
+Ogeysiiska rasmiga ah ee istiraatijiyadda dhijitaalka ah wuxuu yiri mamnuucidda waxaa dhaqangelin doona masuuliyiinta qaran ee dalalka xubnaha ka ah EU iyo AI Office. Shakhsiyaadka iyo hay’adaha waxay cabasho u gudbin karaan masuuliyiinta ama maxkamadda. Xadgudubyada waxaa lagu ciqaabi karaa ganaax gaaraya ilaa €35 milyan, ama, shirkad ahaan, ilaa 7% dakhliga sanadlaha ah ee adduunka oo dhan, ayay Komishanku tiri.
+
+Maalintii ugu horreysay, Komishanku wuxuu yiri wuxuu kaloo ku shaqaynayaa Digital Services Act. Wuxuu waraysi u diray Google Play, Apple App Store, Google Search iyo Meta oo ku saabsan suurtagalnimada in app-yada nudification-ka laga helo adeegyadooda, iyo tillaabooyinka loo qaaday si looga hortago faafinta. Euronews ayaa soo warisay isla codsiyada, waxayna xustay in codsi warbixin ah uusan keligiis ahayn go’aan in sharciga la jebiyay.
+
+Komishanku wuxuu yiri agabka gaarka ah ee aan oggolaanshaha lahayn waa nooc ka mid ah rabshadaha iyo xadgudubka galmada, gaar ahaan haweenka, oo uu keeni karo dhaawac culus oo sii waaraya. Maqaalkani wuxuu sharxayaa isbeddelka sharciga. Ma sharxayo sida nidaamyada noocan ah u shaqeeyaan.
+
+Waxay ka dhigan tahay
+
+Taariikhda 2 December waxay mamnuucid gaar ah oo AI Act ah ka soo saartay qoraalka sharciga una gudbisay dhaqangelin EU dhexdeeda, iyadoo masuuliyiinta qaran iyo AI Office ay masuul ka yihiin fulinta. Komishanku wuxuu durbaba u adeegsaday Digital Services Act inuu weydiiyo platform-yada waaweyn sida app-yadan u gaari karaan isticmaalayaasha. Sida dhaqso ah ee mamnuuciddu dhaqan u noqonayso waxay ku xirnaan doontaa fulintaas, ma aha ogeysiiska oo keliya. Isbeddelku waa sheeko sharci iyo u hoggaansanaan badeecadeed oo ku saabsan horumariyayaasha AI, bakhaarada app-yada iyo platform-yada u adeegaya EU. Kaligiis ma aha calaamad in la iibsado ama la iibiyo saamiyada shirkad kasta.
+
+Not financial advice — DYOR`], '2026-12-02T14:50:00.000Z');
+
+novemberStory('Tech', 'openai-dots-dec2', [
+  ['OpenAI', 'https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/'],
+  ['TechCrunch', 'https://techcrunch.com/2026/12/02/openai-rolls-out-dots-agent-to-chatgpt-plus/'],
+  ['The Verge', 'https://www.theverge.com/ai-artificial-intelligence/1048500/openai-chatgpt-dots-plus-mobile-redesign']
+], ['openai-dots-chatgpt-plus', 'OpenAI brings Dots, its proactive assistant, to ChatGPT Plus worldwide', 'The agent, first launched in September for higher-priced plans, is now included with Plus, and is also rolling out in the EEA, the UK and Switzerland.', `OpenAI said on Wednesday, 2 December, that it is bringing Dots, its proactive personal assistant, to ChatGPT Plus users worldwide, and expanding availability across plans in the European Economic Area, the UK and Switzerland.
+
+According to the company’s announcement, Dots are now available globally on Plus, Pro, Business Standard and Business Premium plans, and are enabled by default on ChatGPT Enterprise. OpenAI described Dots as assistants that can take on ongoing responsibilities, learn how a user likes to work, and help before they are asked.
+
+The company first introduced Dots in September. The Verge reported that they were initially available on ChatGPT Pro, which it said starts at $100 a month, and for Business Premium and Enterprise users, and that the move to Plus, which it put at $20 a month, takes effect today. TechCrunch also said the September launch was on higher tiers, and that Plus subscribers can now use the agent.
+
+## New tools, and where they work
+
+OpenAI said Dots have been made faster and more reliable since September, and that a user’s Dot is better at knowing when to follow through and when to check in. With the user’s approval, it can fill in a login saved in a personal 1Password vault or ChatGPT’s Password Manager, the company said. It can also complete a purchase and check out with ChatGPT Wallet, built with American Express, Chase, Mastercard and Visa. OpenAI said the user reviews and approves every purchase, and that Wallet keeps the actual card details private from both the Dot and the business. Wallet is available to ChatGPT Plus and Pro users in the United States.
+
+Users can reach a Dot in ChatGPT or Slack, call it in ChatGPT or through Apple CarPlay, or text it via iMessage or RCS if they are an eligible Pro user, OpenAI said. The company said a Dot will soon have its own email address. TechCrunch reported that texting Dots remains limited to some Pro users in the United States, Canada and Mexico.
+
+OpenAI is also rolling out an updated mobile experience for Plus, Pro and Business users, including a way to pin features and a new More tab. The Verge said the redesigned app has a tab bar with Home, Dots and Explore, and that OpenAI does not have a concrete timeline for bringing that design to free users.
+
+Dots are included with Plus, Pro and Business plans with temporarily extended usage, OpenAI said. Enterprise teams can try Dots at no additional charge through 13 January 2027, with billing due to begin on 14 January.
+
+What it means
+
+Wednesday’s release moves a compute-heavy assistant from a high-priced plan into the much larger Plus base, and into several European markets that had waited on approvals, according to coverage of the launch. The new Wallet and login tools show OpenAI pushing Dots toward real-world tasks, with the company saying purchases still need the user’s approval. Availability, usage limits and the later Enterprise billing date are the practical details to watch, not a signal by itself to buy or sell any share or token.
+
+Not financial advice — DYOR`],
+['openai-dots-chatgpt-plus-so', 'OpenAI oo Dots, kaaliyeheeda firfircoon, u fududaysay ChatGPT Plus adduunka oo dhan', 'Agent-ka, oo Sebtembar lagu bilaabay qorshayaasha qaali ah, hadda waa ku jira Plus, waxaana sidoo kale laga furi doonaa EEA, UK iyo Switzerland.', `OpenAI ayaa Arbacadii, 2 December, sheegtay inay Dots, kaaliyeheeda shakhsi ahaaneed ee firfircoon, u fududaynayso isticmaalayaasha ChatGPT Plus ee adduunka oo dhan, iyo inay kordhinayso helitaanka qorshayaasha kala duwan ee European Economic Area, UK iyo Switzerland.
+
+Sida ogeysiiska shirkadda, Dots hadda waa laga heli karaa si caalami ah qorshayaasha Plus, Pro, Business Standard iyo Business Premium, waxaana si toos ah loogu furay ChatGPT Enterprise. OpenAI waxay Dots ku tilmaamtay kaaliyeyaal qaadan kara masuuliyado socda, baran kara sida isticmaaluhu u jecel yahay inuu u shaqeeyo, iyo inay caawiyaan ka hor inta aan la weydiin.
+
+Shirkaddu waxay Dots markii ugu horreysay soo saartay Sebtembar. The Verge waxay sheegtay in markii hore laga heli jiray ChatGPT Pro, oo ay ku qortay inuu ka bilaabmo $100 bishii, iyo isticmaalayaasha Business Premium iyo Enterprise, iyo in u wareejinta Plus, oo ay ku qortay $20 bishii, ay dhaqan gashay maanta. TechCrunch sidoo kale waxay tiri bilawgii Sebtembar wuxuu ahaa qorshayaasha sare, iyo in isdiiwaangeliyayaasha Plus hadda isticmaali karaan agent-ka.
+
+## Qalab cusub, iyo meelaha uu ka shaqeeyo
+
+OpenAI waxay tiri Dots waa laga dhigay kuwo ka dhakhso badan oo kalsooni badan tan iyo Sebtembar, iyo in Dot-ka isticmaaluhu uu ka wanaagsan yahay ogaanshaha goorta uu sii wado iyo goorta uu wareysanayo. Ogolaanshaha isticmaalaha, wuxuu buuxin karaa gelitaan ku keydsan 1Password gaar ah ama ChatGPT Password Manager, ayay shirkaddu tiri. Wuxuu kaloo dhammaystiri karaa iib iyo checkout ChatGPT Wallet, oo lala dhisay American Express, Chase, Mastercard iyo Visa. OpenAI waxay tiri isticmaaluhu wuu eegayaa oo oggolaadaa iib kasta, iyo in Wallet uu faahfaahinta kaarka dhabta ah ka qariyo labadaba Dot-ka iyo ganacsiga. Wallet waxaa heli kara isticmaalayaasha ChatGPT Plus iyo Pro ee Maraykanka.
+
+Isticmaaluhu wuxuu Dot ka gaari karaa ChatGPT ama Slack, wuxuu kala hadli karaa ChatGPT ama Apple CarPlay, ama fariin ugu diri karaa iMessage ama RCS haddii uu yahay isticmaale Pro oo u qalma, ayay OpenAI tiri. Shirkaddu waxay tiri Dot-ku dhawaan wuxuu yeelan doonaa cinwaan iimayl u gaar ah. TechCrunch waxay sheegtay in fariinta Dots ay weli ku kooban tahay qaar ka mid ah isticmaalayaasha Pro ee Maraykanka, Canada iyo Mexico.
+
+OpenAI waxay kaloo soo saaraysaa waayo-aragnimo mobile oo cusub oo loogu talagalay Plus, Pro iyo Business, oo ay ku jirto hab lagu dhejiyo astaamaha iyo tab cusub oo More ah. The Verge waxay tiri app-ka dib loo nashqadeeyay wuxuu leeyahay tab bar leh Home, Dots iyo Explore, iyo in OpenAI aysan lahayn waqti cad oo ay ku keeni lahayd nashqadaas isticmaalayaasha bilaashka ah.
+
+Dots waxay ku jiraan qorshayaasha Plus, Pro iyo Business iyadoo isticmaalka si ku meel gaar ah loo kordhiyay, ayay OpenAI tiri. Kooxaha Enterprise waxay Dots tijaabin karaan lacag la’aan ilaa 13 January 2027, iyadoo biilka la filayo inuu bilaabmo 14 January.
+
+Waxay ka dhigan tahay
+
+Sii daynta Arbacada waxay kaaliye culus oo xisaabin ah ka raraysaa qorshe qaali ah una gelinaysaa saldhigga ballaaran ee Plus, iyo suuqyo Yurub ah oo sugayay oggolaansho, sida wararka bilowga. Qalabka cusub ee Wallet iyo gelitaanka waxay muujinayaan in OpenAI ay Dots u riixayso hawlo nolosha dhabta ah, iyadoo shirkaddu sheegayso in iibku weli u baahan yahay oggolaanshaha isticmaalaha. Helitaanka, xadka isticmaalka iyo taariikhda biilka Enterprise waa faahfaahinta la eegi karo, ma aha calaamad keligeed ah in la iibsado ama la iibiyo saami ama token.
+
+Not financial advice — DYOR`], '2026-12-02T15:00:00.000Z');
+
+for (const a of novemberMarketStories) {
+  if (a.slug !== 'warren-buffett-dies-96' && a.slug !== 'warren-buffett-wuu-dhintay-96') continue;
+  a.image = '/images/buffett-portrait.webp';
+  if (a.language === 'en') {
+    a.image_alt = 'Warren Buffett at the 2015 SelectUSA Investment Summit';
+    const credit = 'Photo: Warren Buffett at the 2015 SelectUSA Investment Summit. U.S. International Trade Administration, public domain. Cropped and resized for the web. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Warren_Buffett_at_the_2015_SelectUSA_Investment_Summit.jpg).';
+    if (!a.body.startsWith('Photo:')) a.body = credit + '\n\n' + a.body;
+  } else {
+    a.image_alt = 'Warren Buffett oo jooga 2015 SelectUSA Investment Summit';
+    const credit = 'Sawir: Warren Buffett oo jooga 2015 SelectUSA Investment Summit. U.S. International Trade Administration, public domain. Waa la gooyay oo loo habeeyay webka. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Warren_Buffett_at_the_2015_SelectUSA_Investment_Summit.jpg).';
+    if (!a.body.startsWith('Sawir:')) a.body = credit + '\n\n' + a.body;
+  }
+}
