@@ -468,6 +468,13 @@ const resourceGroups = [
     "Zakariya Academy iyo bulshada",
     [
       [
+        "Zaki Halal Bot",
+        "https://t.me/Zakihalal_bot",
+        "/social-logo/telegram.svg",
+        ["Hubi in coin-ku Xalaal yahay: weydiiso @Zakihalal_bot Telegram-ka","Check if a coin is Halal: ask @Zakihalal_bot on Telegram"],
+        {plain:true}
+      ],
+      [
         "Zakariya Academy",
         "https://zakariyaacademy.com",
         "https://ugc.production.linktr.ee/76c25b0e-0675-47bd-b860-216f0236a2a9_WhatsApp-Image-2025-02-24-at-00.22.51.jpeg"
@@ -523,7 +530,7 @@ const resourceGroups = [
 function resourceDirectory(ctx){
   const title=t(ctx,'Xiriiriyeyaasha Zakariya','Zakariya’s resource links');
   const sections=resourceGroups.map(([en,so,rows])=>{
-    const cards=rows.map(([name,url,icon,copy])=>{const desc=copy?t(ctx,copy[0],copy[1]):'';const host=new URL(url).hostname;return '<a class="resource-card" href="'+escape(url)+'" target="_blank" rel="sponsored noopener noreferrer"><img src="'+escape(icon)+'" alt="" width="38" height="38" loading="lazy"><span><strong>'+escape(name)+'</strong>'+(desc?'<small>'+escape(desc)+'</small>':'')+'<small>'+escape(host)+'</small></span>'+externalArrowIcon()+'</a>';}).join('');
+    const cards=rows.map(([name,url,icon,copy,opts])=>{const desc=copy?t(ctx,copy[0],copy[1]):'';const host=new URL(url).hostname;const rel=(opts&&opts.plain)?'noopener':'sponsored noopener noreferrer';return '<a class="resource-card" href="'+escape(url)+'" target="_blank" rel="'+rel+'"><img src="'+escape(icon)+'" alt="" width="38" height="38" loading="lazy"><span><strong>'+escape(name)+'</strong>'+(desc?'<small>'+escape(desc)+'</small>':'')+'<small>'+escape(host)+'</small></span>'+externalArrowIcon()+'</a>';}).join('');
     return '<section class="resource-section"><h2>'+escape(t(ctx,so,en))+'</h2><div class="resource-grid">'+cards+'</div></section>';
   }).join('');
   return layout(ctx,title,'<header class="calendar-intro"><h1>'+title+'</h1><p>'+t(ctx,'Qaar ka mid ah xiriiriyeyaashan waa tixraacyo ay Zakariya Academy gunno ka heli karto.','Some links are referrals and may earn Zakariya Academy a commission.')+'</p>'+brandTextLink('https://linktr.ee/Official.zakariya','Zakariya Academy · Linktree','academy.png',true,20)+'</header>'+sections);

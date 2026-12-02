@@ -397,7 +397,29 @@ function compactUsd(n){
   return '$'+(n/div).toLocaleString('en-US',{maximumFractionDigits:1,minimumFractionDigits:1})+suf;
 }
 function unlockSymbol(row){
-  return (row.title.split(/[ ·]/)[0]||'').toUpperCase();
+  return (row.symbol||row.title.split(/[ ·]/)[0]||'').toUpperCase();
+}
+function rowUnlockQuote(row){
+  if(Number.isFinite(row.price)&&row.price>0) return {price:row.price,ts:row.priceAt||0};
+  const asset=unlockAsset(unlockSymbol(row));
+  return asset?{price:asset[1],ts:asset[2]}:null;
+}
+function rowUnlockValue(row){
+  if(Number.isFinite(Number(row.usd))&&Number(row.usd)>0) return Number(row.usd);
+  const q=rowUnlockQuote(row);
+  const amount=Number(row.amount);
+  return q&&Number.isFinite(amount)?amount*q.price:null;
+}
+function rowUnlockSupply(row){
+  if(Number(row.circulating)>0&&Number(row.total)>0) return {circulating:Number(row.circulating),total:Number(row.total)};
+  return unlockSupply(unlockSymbol(row));
+}
+function unlockUpdatedLabel(ctx,live){
+  const iso=live.rebuilt||(typeof live.asOf==='string'&&live.asOf.includes('T')?live.asOf:null)||(live.fetchedAt?new Date(live.fetchedAt).toISOString():'');
+  const label=iso?new Date(iso).toISOString().replace('T',' ').replace(/\.\d+Z$/,' UTC'):(live.asOf||'');
+  if(!label) return '';
+  const stale=live.failed?t(ctx,' (kaydka ugu dambeeyay)',' (last cached snapshot)'):'';
+  return t(ctx,'Waxaa la cusboonaysiiyay ','Updated ')+label+stale;
 }
 function unlockStamp(ts){
   if(!ts) return '';
@@ -420,7 +442,7 @@ function unlockState(row,now=Date.now()){
 }
 function unlockSupplyCell(ctx,row){
   const amount=Number(row.amount);
-  const supply=unlockSupply(unlockSymbol(row));
+  const supply=rowUnlockSupply(row);
   if(supply&&supply.total>0&&Number.isFinite(amount)){
     const circ=Math.max(0,supply.circulating);
     const unlock=Math.max(0,amount);
@@ -440,8 +462,7 @@ function unlockOutlookChart(ctx,rows){
   for(const r of rows){
     if(r.event_date<today||r.event_date>=until) continue;
     const sym=unlockSymbol(r);
-    const asset=unlockAsset(sym);
-    const value=r.amount!=null&&asset?r.amount*asset[1]:Number(r.usd);
+    const value=rowUnlockValue(r);
     if(!(value>0)) continue;
     const cur=bag.get(sym)||{value:0};
     cur.value+=value;
@@ -460,26 +481,25 @@ function unlockOutlookChart(ctx,rows){
 function unlockDetails(ctx,row){
   const symbol=unlockSymbol(row);
   const hour=unlockHours[symbol+'/'+row.event_date];
-  const asset=unlockAsset(symbol);
+  const quote=rowUnlockQuote(row);
   const state=unlockState(row);
   const badge=state.isToday?'<span class="unlock-badge">'+t(ctx,'Maanta','Today')+'</span>':'';
   const when='<time datetime="'+escape(row.event_date+(hour?'T'+hour+':00Z':''))+'">'+escape(unlockWhenLabel(ctx,row))+'</time>'+badge;
-  const stamp=asset?'DefiLlama · '+unlockStamp(asset[2]):'';
-  const price=asset?'<span data-stream="'+(unlockGateSymbols.includes(symbol)?'gate':'')+'" data-time="'+asset[2]+'" data-unlock-price="'+escape(symbol)+'" title="'+escape(stamp)+'">'+usdPrice(asset[1])+'</span>':'—';
+  const stamp=quote?(row.priceSource||'CoinGecko')+(quote.ts?' · '+unlockStamp(quote.ts):''):'';
+  const price=quote?'<span data-stream="'+(unlockGateSymbols.includes(symbol)?'gate':'')+'" data-time="'+(quote.ts||'')+'" data-unlock-price="'+escape(symbol)+'" title="'+escape(stamp)+'">'+usdPrice(quote.price)+'</span>':'—';
   return '<td class="unlock-when">'+when+'</td><td>'+price+'</td>';
 }
 function scheduleTable(ctx,rows,unlock){
   if(!rows.length) return '<p class="meta">'+t(ctx,'Weli dhacdo la xaqiijiyay ma jirto.','No verified events are listed yet.')+'</p>';
   const head=unlock?['Token',t(ctx,'Isha','Source'),t(ctx,'Waqtiga furitaanka','Unlock date / time'),t(ctx,'Qiimaha token-ka','Token price'),t(ctx,'Tirada','Amount'),t(ctx,'Qiimaha furitaanka','Unlock value'),t(ctx,'Sahayda wareegaysa','Circulating supply')]:[t(ctx,'Dhacdo','Event'),t(ctx,'Taariikh','Date')];
-  const sourceCell=r=>'<td>'+publicLink(r.source,r.source===unlockSource?'Toolz':new URL(r.source).hostname.replace(/^www\./,''))+'</td>';
+  const sourceCell=r=>'<td>'+publicLink(r.source,(r.source===unlockSource||(r.source||'').includes('pattern.plus'))?'PatternPlus':new URL(r.source).hostname.replace(/^www\./,''))+'</td>';
   return '<div class="studio-table"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>{
     if(!unlock) return '<tr><td>'+publicLink(r.source,r.title)+'</td><td>'+escape(r.event_date)+'</td></tr>';
     const sym=unlockSymbol(r);
-    const asset=unlockAsset(sym);
     const state=unlockState(r);
-    const value=r.amount!=null&&asset?compactUsd(r.amount*asset[1]):'—';
+    const value=compactUsd(rowUnlockValue(r));
     return '<tr class="ed-chart-row unlock-row'+(state.isPast?' is-past':'')+'" data-chart-href="'+escape(tradingViewChartHref('crypto',sym))+'"><td>'+coinChartAnchor(sym,'<span class="unlock-coin">'+coinIcon(sym.toLowerCase())+'<strong>'+escape(r.title)+'</strong></span>')+'</td>'+sourceCell(r)+unlockDetails(ctx,r)+'<td>'+(r.amount===null?'—':compactAmount(r.amount))+'</td><td data-unlock-amount="'+(r.amount??'')+'">'+value+'</td><td>'+unlockSupplyCell(ctx,r)+'</td></tr>';
-  }).join('')+'</tbody></table></div>'+(unlock?'<p class="meta unlock-notes">'+publicLink('https://www.coingecko.com/','CoinGecko')+' · '+publicLink('https://defillama.com/','DefiLlama')+' · '+t(ctx,'Qiimaha waxaa lagu muujiyaa USD (USDT ≈ USD). Qiimaha furitaanku waa tirada tokeneed ee lagu dhufto qiimaha ugu dambeeyay. Sahayda wareegaysa, furitaankan iyo qaybta xiran waxaa laga helaa CoinGecko.','Prices are shown in USD (USDT ≈ USD). Unlock value equals the token amount multiplied by its latest quote. Circulating, this unlock, and locked shares use CoinGecko supply figures.')+'</p>':'');
+  }).join('')+'</tbody></table></div>'+(unlock?'<p class="meta unlock-notes">'+publicLink('https://pattern.plus','Data: PatternPlus')+' · '+publicLink('https://www.coingecko.com/','CoinGecko')+' · '+t(ctx,'Qiimaha waxaa lagu muujiyaa USD. Qiimaha furitaanku waa tirada tokeneed ee lagu dhufto qiimaha ugu dambeeyay. Sahayda wareegaysa, furitaankan iyo qaybta xiran waxaa laga helaa CoinGecko marka la heli karo.','Prices are shown in USD. Unlock value equals the token amount multiplied by its latest quote. Circulating, this unlock, and locked shares use CoinGecko supply figures when available.')+'</p>':'');
 }
 async function nextUnlocks(ctx,db){
   if(!enabled(ctx,'unlocks')) return '';
@@ -503,10 +523,13 @@ async function marketPage(ctx,key,db){
     const view=ctx.url.searchParams.get('view');
     const today=calendarToday('UTC');
     const end=view==='today'?daysAfter(today,1):view==='week'?daysAfter(today,7):'';
+    const live=await loadLiveUnlocks();
     const rows=await unlockRows(db,today,end);
     const monthRows=await unlockRows(db,today,daysAfter(today,30));
     const toggle=(mode,label)=>'<a href="'+editionHref(ctx,'/unlocks'+(mode?'?view='+mode:''))+'"'+((mode===view||!mode&&!['today','week'].includes(view))?' aria-current="page"':'')+'>'+label+'</a>';
-    content='<div class="unlock-page"><nav class="calendar-tabs">'+toggle('',t(ctx,'Dhammaan','All upcoming'))+toggle('today',t(ctx,'Maanta','Today'))+toggle('week',t(ctx,'7 maalmood','Next 7 days'))+'</nav>'+unlockOutlookChart(ctx,monthRows)+scheduleTable(ctx,rows,true)+'<p class="meta unlock-notes">'+t(ctx,'Saamigu waa boqolkiiba wadarta ama ugu badnaan sahayda. Qiimayaasha iyo taariikhuhu waa qiyaas. Xogta tixraaca waxa la hubiyay 17 Nofeembar 2026.','Shares are percentages of total or max supply. Dates and USD values are estimates. Reference rows were checked November 17, 2026.')+'</p></div>';
+    const updated=unlockUpdatedLabel(ctx,live);
+    const emptyLive=live.failed&&!rows.length?'<p class="meta unlock-empty">'+t(ctx,'Xogta furitaanka lama soo dejin karin hadda. Isku day mar kale.','Live unlock data could not be loaded. Try again later.')+'</p>':'';
+    content='<div class="unlock-page"><nav class="calendar-tabs">'+toggle('',t(ctx,'Dhammaan','All upcoming'))+toggle('today',t(ctx,'Maanta','Today'))+toggle('week',t(ctx,'7 maalmood','Next 7 days'))+'</nav>'+(updated?'<p class="meta unlock-updated">'+updated+'</p>':'')+unlockOutlookChart(ctx,monthRows)+emptyLive+scheduleTable(ctx,rows,true)+'<p class="meta unlock-notes">'+t(ctx,'Saamigu waa boqolkiiba wadarta ama ugu badnaan sahayda. Qiimayaasha iyo taariikhuhu waa qiyaas oo si joogto ah ayaa loo cusboonaysiiyaa.','Shares are percentages of total or max supply. Dates and USD values are estimates and update automatically.')+'</p></div>';
   }
   if(key==='calendar'){
     const range=calendarRange(ctx,calendarToday('America/New_York'));

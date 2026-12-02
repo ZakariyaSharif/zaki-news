@@ -11,6 +11,7 @@ assets='const css='+json.dumps((w/'style.css').read_text())+';\nconst images='+j
 assets+='const styleVersion='+json.dumps(hashlib.sha256((w/'style.css').read_bytes()).hexdigest()[:12])+';\n'
 assets+='const coinAssets='+json.dumps({p.name:base64.b64encode(p.read_bytes()).decode() for p in (w/'coins').glob('*') if p.suffix in ('.svg','.png')})+';\n'
 assets+='const brandAssets='+json.dumps({p.name:base64.b64encode(p.read_bytes()).decode() for p in (w/'brands').glob('*') if p.suffix in ('.svg','.png')})+';\n'
+assets+=(w/'asset-logos-pack.js').read_text().replace('export const','const')+'\n'
 assets+='const studioScript='+json.dumps((w/'studio-preview.js').read_text())+';\n'
 assets+='const etfClient='+json.dumps((w/'etf-client.js').read_text())+';\n'
 tv_links=(w/'tv-links.js').read_text()+'\n'
@@ -33,5 +34,5 @@ assets+='const flowReference='+(w/'flow-reference.json').read_text()+';\n'
 assets+='const weeklyHistory='+(w/'weekly-history.json').read_text().strip()+';\n'
 stories=(w/'stories.js').read_text().replace('export const','const')
 entry='\n'.join((w/'index.js').read_text().splitlines()[2:])
-pathlib.Path('dist/server/index.js').write_text(assets+stories+'\n'+entry+'\n'+(w/'publisher.js').read_text()+'\n'+(w/'tv-links.js').read_text()+'\n'+(w/'editions.js').read_text()+'\n'+(w/'markets.js').read_text()+'\n'+(w/'terminal.js').read_text()+'\n'+(w/'calendar.js').read_text()+'\n'+(w/'liquidation-history.js').read_text()+'\n'+(w/'traditional-markets.js').read_text()+'\n'+(w/'market-directory.js').read_text()+'\n'+(w/'education-stories.js').read_text()+'\n'+'\n'.join((w/f).read_text() for f in ['smart-money.js','fed-altseason.js','treasuries-assets.js','flows-calendars.js','ipo.js','contract-quotes.js','sovereign-quotes.js','quote-board.js','options.js','beginner.js','news-nov21.js'])+'\n')
+pathlib.Path('dist/server/index.js').write_text(assets+stories+'\n'+entry+'\n'+(w/'publisher.js').read_text()+'\n'+(w/'tv-links.js').read_text()+'\n'+(w/'editions.js').read_text()+'\n'+(w/'markets.js').read_text()+'\n'+(w/'terminal.js').read_text()+'\n'+(w/'calendar.js').read_text()+'\n'+(w/'liquidation-history.js').read_text()+'\n'+(w/'traditional-markets.js').read_text()+'\n'+(w/'market-directory.js').read_text()+'\n'+(w/'education-stories.js').read_text()+'\n'+'\n'.join((w/f).read_text() for f in ['smart-money.js','fed-altseason.js','name-cell.js','table-search.js','treasuries-assets.js','flows-calendars.js','ipo.js','contract-quotes.js','sovereign-quotes.js','quote-board.js','options.js','beginner.js','news-nov21.js'])+'\n')
 PY

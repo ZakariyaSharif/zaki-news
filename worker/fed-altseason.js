@@ -230,6 +230,48 @@ function fedCountdownScript(){
   return '<script>(function(){document.querySelectorAll("[data-fw-target]").forEach(function(el){var t=Date.parse(el.getAttribute("data-fw-target"));if(!t)return;function pad(n){return n<10?"0"+n:""+n}function tick(){var s=Math.max(0,Math.floor((t-Date.now())/1000));var v={d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60),s:s%60};for(var k in v){var n=el.querySelector("[data-fw="+k+"]");if(n)n.textContent=pad(v[k])}}tick();setInterval(tick,1000)})})();</script>';
 }
 
+function fedProbChart(ctx,data){
+  const low=Math.round(Number(data.range.from)*100);
+  const high=Math.round(Number(data.range.to)*100);
+  const stepBps=25;
+  const all=data.rows.map(r=>{
+    const from=low+r.step*stepBps,to=high+r.step*stepBps;
+    return {from,to,prob:r.prob,step:r.step,label:from+'\u2013'+to};
+  });
+  const bars=all.slice().sort((a,b)=>b.prob-a.prob).slice(0,2).sort((a,b)=>a.from-b.from);
+  if(!bars.length) return '';
+  const W=640,H=380,padL=52,padR=16,padT=40,padB=58;
+  const plotW=W-padL-padR,plotH=H-padT-padB;
+  const n=bars.length,gap=Math.min(28,plotW/(n*3)),barW=Math.min(78,(plotW-gap*(n+1))/n);
+  const y=p=>padT+plotH*(1-p);
+  const grid=[0,20,40,60,80,100].map(v=>{
+    const yy=y(v/100).toFixed(1);
+    return '<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+yy+'" y2="'+yy+'" class="fw-prob-grid"/>'+
+      '<text x="'+(padL-8)+'" y="'+(Number(yy)+4)+'" text-anchor="end" class="fw-prob-ytick">'+v+'%</text>';
+  }).join('');
+  const startX=padL+(plotW-n*barW-(n-1)*gap)/2;
+  const cols=bars.map((b,i)=>{
+    const x=startX+i*(barW+gap);
+    const h=plotH*Math.max(0,Math.min(1,b.prob));
+    const top=y(Math.max(0,Math.min(1,b.prob)));
+    const pct=(b.prob*100).toLocaleString('en-US',{maximumFractionDigits:b.prob>=0.1?1:2});
+    const labelY=top-8;
+    return '<g>'+
+      '<rect class="fw-prob-bar" x="'+x.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+Math.max(h,1).toFixed(1)+'" rx="4"/>'+
+      '<text class="fw-prob-pct" x="'+(x+barW/2).toFixed(1)+'" y="'+labelY.toFixed(1)+'" text-anchor="middle">'+pct+'%</text>'+
+      '<text class="fw-prob-xtick" x="'+(x+barW/2).toFixed(1)+'" y="'+(H-padB+22)+'" text-anchor="middle">'+escape(b.label)+'</text>'+
+      '</g>';
+  }).join('');
+  const caption=t(ctx,'Fursadaha heerka bartilmaameedka ee kulanka '+fomcRangeLabel(ctx,data.next),'Target Rate Probabilities for the '+fomcRangeLabel(ctx,data.next)+' meeting');
+  const sub=t(ctx,'Heerka bartilmaameedka hadda waa '+low+' ilaa '+high,'Current target rate is '+low+' to '+high);
+  const axis=t(ctx,'Heerka bartilmaameedka (bps)','Target Rate (in bps)');
+  return '<figure class="fw-prob">'+
+    '<figcaption><strong>'+caption+'</strong><span>'+escape(sub)+'</span></figcaption>'+
+    '<svg class="fw-prob-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+escape(caption)+'">'+
+    grid+cols+
+    '<text class="fw-prob-xlabel" x="'+(padL+plotW/2)+'" y="'+(H-10)+'" text-anchor="middle">'+escape(axis)+'</text>'+
+    '</svg></figure>';
+}
 function fedBars(ctx,data){
   const rows=data.rows;
   const max=Math.max(0.05,...rows.map(r=>r.prob));
@@ -258,7 +300,7 @@ function fedWatchBody(ctx,data){
     ?'<div class="fw-summary"><div class="fw-pill fw-cut"><span>'+t(ctx,'Dhimis','Cut')+'</span><strong>'+fmtProb(cut)+'</strong></div><div class="fw-pill fw-hold"><span>'+t(ctx,'Hayn','Hold')+'</span><strong>'+fmtProb(hold)+'</strong></div><div class="fw-pill fw-hike"><span>'+t(ctx,'Kor u qaadis','Hike')+'</span><strong>'+fmtProb(hike)+'</strong></div></div><p class="fw-lead">'+t(ctx,'Suuqa wuxuu ugu badan u qiimeeyay: ','Most likely: ')+'<strong>'+escape(topLabel)+' ('+fmtProb(top.prob)+')</strong></p>'
     :'';
   const chart=data.rows.length
-    ?'<h2>'+t(ctx,'Fursadaha heerka bartilmaameedka ee kulanka '+fomcRangeLabel(ctx,next),'Target rate probabilities for the '+fomcRangeLabel(ctx,next)+' meeting')+'</h2>'+fedBars(ctx,data)+'<h2>'+t(ctx,'Fursadaha hadda iyo kuwii hore','Probabilities now and before')+'</h2>'+fedTable(ctx,data)
+    ?fedProbChart(ctx,data)+'<h2>'+t(ctx,'Fursadaha hadda iyo kuwii hore','Probabilities now and before')+'</h2>'+fedTable(ctx,data)
     :'<p class="sm-empty">'+t(ctx,'Fursadaha kulankan xog saxan lama heli karo hadda. Marka ay timaado ayaa la soo bandhigi doonaa.','Probabilities for this meeting are not available right now. They will appear when the market data returns.')+'</p>';
   const status=macroStaleNote(ctx,data,fedStaleMs);
   const methodNote=t(ctx,

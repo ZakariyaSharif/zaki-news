@@ -326,6 +326,14 @@ export default { async fetch(req,env,work) {
       return new Response(Uint8Array.from(atob(brandAssets[file]),c=>c.charCodeAt(0)),{headers:{'content-type':type,'cache-control':'public, max-age=86400','x-content-type-options':'nosniff'}});
     }
   }
+  if(path.startsWith('/asset-logo/')){
+    const file=path.slice(12);
+    const packed=typeof assetLogoFiles!=='undefined'?assetLogoFiles[file]:undefined;
+    if(packed){
+      const type=file.endsWith('.svg')?'image/svg+xml':file.endsWith('.png')?'image/png':file.endsWith('.webp')?'image/webp':'application/octet-stream';
+      return new Response(Uint8Array.from(atob(packed),c=>c.charCodeAt(0)),{headers:{'content-type':type,'cache-control':'public, max-age=604800','x-content-type-options':'nosniff'}});
+    }
+  }
   if (!['GET','HEAD'].includes(req.method) && !(['POST'].includes(req.method) && ['/studio','/admin','/contact','/newsletter'].includes(path))) return text('Habkan codsiga lama oggola.',405);
   const profile = await dbFirst(env.DB,"SELECT value FROM settings WHERE key='publisher'");
   ctx.profile = {...defaultProfile,...(profile?JSON.parse(profile.value):{})};

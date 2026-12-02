@@ -115,7 +115,7 @@ for (const key of ['debt','halving','liquidations']){
   const markup=await view.text();
   assert.equal(view.status,200);
   assert.match(markup,new RegExp('data-terminal="'+key+'"'));
-  assert.match(markup,/terminal-rail/);
+  assert.match(markup,/tool-body/);
   assert.match(markup,/terminal-client\.js/);
 }
 const originalFetch=globalThis.fetch;
@@ -139,9 +139,9 @@ try {
 for (const path of ['/','/?lang=en']){
   const markup=await (await get(path)).text();
   assert.equal([...markup.matchAll(/action="\/newsletter"/g)].length,1);
-  assert.equal([...markup.matchAll(/class="wrap live-ticker"/g)].length,1);
+  assert.equal([...markup.matchAll(/data-ed-price-ticker/g)].length,1);
   assert.doesNotMatch(markup,/class="coin-strip"/);
-  assert.match(markup,/class="ticker-coin" href="\/topic\/bnb/);
+  assert.match(markup,/data-symbol="bnb"/);
 }
 assert.equal([...(await (await get('/about')).text()).matchAll(/action="\/newsletter"/g)].length,1);
 const aboutSo=(await (await get('/about')).text());
@@ -171,12 +171,36 @@ const liquidationScript=await (await get('/terminal-client.js')).text();
 assert.match(liquidationScript,/"PEPE":\s*"\/coin-logo\/pepe.png"/);
 assert.match(liquidationScript,/"ETH":\s*"\/coin-logo\/eth.svg"/);
 assert.equal((await get('/coin-logo/pepe.png')).headers.get('content-type'),'image/png');
+
+function unlockFeedResponse(url){
+  const href=String(url&&url.url||url);
+  if(href.includes('pattern.plus/api/v1/unlocks.json')) return Response.json({
+    as_of:'2026-11-17',rebuilt:'2026-11-17T20:00:00+00:00',data:[
+      {date:'2026-11-17',token:'solv-protocol',symbol:'SOLV',name:'Solv Protocol',amount:186580000,pct_total:3.3,value_usd:845320},
+      {date:'2026-11-20',token:'kaito',symbol:'KAITO',name:'Kaito',amount:17600000,pct_total:3.6,value_usd:3140000},
+      {date:'2026-11-25',token:'walrus-2',symbol:'WAL',name:'Walrus',amount:32710000,pct_total:1.2,value_usd:782450}
+    ]
+  });
+  if(href.includes('coingecko.com/api/v3/coins/markets')) return Response.json([
+    {id:'solv-protocol',symbol:'solv',current_price:0.00453,circulating_supply:1480000000,total_supply:6720000000,max_supply:6720000000},
+    {id:'kaito',symbol:'kaito',current_price:0.178,circulating_supply:241388889,total_supply:1000000000,max_supply:1000000000},
+    {id:'walrus-2',symbol:'wal',current_price:0.0239,circulating_supply:1250000000,total_supply:5000000000,max_supply:5000000000}
+  ]);
+  return null;
+}
 const originalDate=Date;
 try {
   globalThis.Date=class extends originalDate {
     constructor(...args){super(...(args.length?args:['2026-11-17T20:00:00Z']));}
     static now(){return new originalDate('2026-11-17T20:00:00Z').getTime();}
   };
+  const fetchDuringUnlocks=globalThis.fetch;
+  globalThis.fetch=async req=>{
+    const hit=unlockFeedResponse(req);
+    if(hit) return hit;
+    return fetchDuringUnlocks(req);
+  };
+  try {
   const unlocks=await (await get('/unlocks?lang=en&view=week')).text();
   assert.match(unlocks,/KAITO/);
   assert.match(unlocks,/Circulating supply/);
@@ -188,6 +212,7 @@ try {
   assert.match(calendar,/FOMC meeting minutes/);
   assert.match(calendar,/data-last-date="2026-11-24"/);
   assert.doesNotMatch(calendar,/GDP, second estimate/);
+  } finally { globalThis.fetch=fetchDuringUnlocks; }
 } finally {
   globalThis.Date=originalDate;
 }
@@ -220,6 +245,13 @@ try{
     constructor(...args){super(...(args.length?args:['2026-11-17T20:00:00Z']));}
     static now(){return new actualDate('2026-11-17T20:00:00Z').getTime();}
   };
+  const fetchDuringTodayUnlocks=globalThis.fetch;
+  globalThis.fetch=async req=>{
+    const hit=unlockFeedResponse(req);
+    if(hit) return hit;
+    return fetchDuringTodayUnlocks(req);
+  };
+  try {
   const todayCalendar=await(await get('/calendar?lang=en&view=today')).text();
   assert.match(todayCalendar,/Actual/);
   assert.match(todayCalendar,/Forecast/);
@@ -231,9 +263,10 @@ try{
   const todayUnlocks=await(await get('/unlocks?lang=en&view=today')).text();
   assert.match(todayUnlocks,/SOLV/);
   assert.match(todayUnlocks,/coin-logo\/solv.png/);
-  assert.match(todayUnlocks,/>Toolz<\/a>/);
+  assert.match(todayUnlocks,/>PatternPlus<\/a>/);
   assert.match(todayUnlocks,/>Today</);
   assert.doesNotMatch(todayUnlocks,/Kaito/);
+  } finally { globalThis.fetch=fetchDuringTodayUnlocks; }
 }finally{globalThis.Date=actualDate;}
 for(const path of ['/','/?lang=en']){
   const homeWithVideo=await(await get(path)).text();

@@ -1,17 +1,67 @@
-const unlockSource='https://toolz.trade/token-unlocks/';
-const unlockReference=[
-  ['SOLV · Solv Protocol','2026-11-17',186580000,845320,3.3],
-  ['KAITO · Kaito','2026-11-20',17600000,3140000,3.6],
-  ['ZRO · LayerZero','2026-11-20',23630000,35560000,3.5],
-  ['H · Humanity','2026-11-23',292860000,4600000,6.8],
-  ['XPL · Plasma','2026-11-25',227780000,10320000,4.8],
-  ['WAL · Walrus','2026-11-25',32710000,782450,1.2],
-  ['KNTQ · Kinetiq','2026-11-27',12920000,2850000,4.5],
-  ['GRVT · GRVT','2026-11-29',73630000,11980000,41.3],
-  ['EIGEN · EigenCloud','2026-11-30',36820000,4820000,3.9],
-  ['OP · Optimism','2026-12-01',4470000,350760,.2],
-  ['KAITO · Kaito','2026-12-19',17600000,3140000,3.6]
-].map(([title,event_date,amount,usd,supply])=>({title,event_date,amount,usd,supply,source:unlockSource}));
+const unlockSource='https://pattern.plus';
+const unlockFeedUrl='https://pattern.plus/api/v1/unlocks.json';
+const unlockLiveTtl=60*60*1000;
+let unlockLiveCache=null;
+async function fetchPatternUnlocks(){
+  const response=await fetch(unlockFeedUrl,{headers:{accept:'application/json'},signal:AbortSignal.timeout(15000)});
+  if(!response.ok) throw Error('Unlocks feed unavailable');
+  const json=await response.json();
+  const data=Array.isArray(json?.data)?json.data:[];
+  if(!data.length) throw Error('Unlocks feed empty');
+  return {asOf:json.as_of||json.rebuilt||new Date().toISOString(),rebuilt:json.rebuilt||null,rows:data};
+}
+async function fetchUnlockMarketData(items){
+  const ids=[...new Set(items.map(r=>r.token).filter(Boolean))];
+  const quotes={};
+  for(let i=0;i<ids.length;i+=80){
+    const chunk=ids.slice(i,i+80);
+    try{
+      const cg=await macroJson('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids='+chunk.map(encodeURIComponent).join(',')+'&per_page=250',8000);
+      for(const m of Array.isArray(cg)?cg:[]){
+        quotes[m.id]={price:Number(m.current_price),circulating:Number(m.circulating_supply),total:Number(m.total_supply)||Number(m.max_supply)||0,symbol:String(m.symbol||'').toUpperCase(),ts:Math.floor(Date.now()/1000)};
+      }
+    }catch{}
+  }
+  return quotes;
+}
+function normalizeUnlock(item,quotes){
+  const q=quotes[item.token]||{};
+  const amount=Number(item.amount);
+  const implied=Number(item.value_usd)>0&&Number.isFinite(amount)&&amount>0?Number(item.value_usd)/amount:NaN;
+  const price=Number(q.price)>0?Number(q.price):(Number.isFinite(implied)&&implied>0?implied:NaN);
+  const usd=Number.isFinite(amount)&&Number.isFinite(price)&&price>0?amount*price:(Number(item.value_usd)>0?Number(item.value_usd):null);
+  const symbol=String(item.symbol||'').toUpperCase();
+  const name=item.name||symbol;
+  return {
+    title:symbol+(name&&name.toUpperCase()!==symbol?' · '+name:''),
+    event_date:item.date,
+    amount:Number.isFinite(amount)?amount:null,
+    usd,
+    supply:Number.isFinite(Number(item.pct_total))?Number(item.pct_total):null,
+    source:unlockSource,
+    symbol,
+    token:item.token,
+    price:Number.isFinite(price)&&price>0?price:null,
+    priceAt:q.ts||null,
+    priceSource:Number(q.price)>0?'CoinGecko':'PatternPlus',
+    circulating:Number.isFinite(q.circulating)?q.circulating:null,
+    total:Number.isFinite(q.total)?q.total:null
+  };
+}
+async function loadLiveUnlocks(){
+  const now=Date.now();
+  if(unlockLiveCache&&unlockLiveCache.expires>now&&now>=(unlockLiveCache.fetchedAt||0)-1000) return unlockLiveCache;
+  try{
+    const pack=await fetchPatternUnlocks();
+    const quotes=await fetchUnlockMarketData(pack.rows);
+    unlockLiveCache={failed:false,asOf:pack.asOf,rebuilt:pack.rebuilt,fetchedAt:now,expires:now+unlockLiveTtl,rows:pack.rows,quotes};
+    return unlockLiveCache;
+  }catch{
+    if(unlockLiveCache?.rows?.length) return {...unlockLiveCache,failed:true};
+    unlockLiveCache={failed:true,asOf:null,rebuilt:null,fetchedAt:now,expires:now+5*60*1000,rows:[],quotes:{}};
+    return unlockLiveCache;
+  }
+}
 const blsSchedule='https://www.bls.gov/schedule/';
 const fedSchedule='https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm';
 const beaSchedule='https://www.bea.gov/news/schedule/full';
@@ -30,9 +80,15 @@ const macroDates=[
 const calendarToday = zone => new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const daysAfter=(day,count)=>new Date(Date.parse(day+'T00:00:00Z')+count*86400000).toISOString().slice(0,10);
 async function unlockRows(db,start,end='',limit=200){
+  const live=await loadLiveUnlocks();
   const saved=await dbAll(db,"SELECT * FROM schedules WHERE kind='unlocks' AND event_date>=? AND (?='' OR event_date<?) ORDER BY event_date,id LIMIT 200",start,end,end);
-  const matching=unlockReference.filter(x=>x.event_date>=start&&(!end||x.event_date<end)&&!saved.some(r=>r.event_date===x.event_date&&(r.title.toUpperCase().split(/\W+/)[0]===x.title.split(' ')[0]||r.title.toLowerCase()===x.title.split(' · ')[1].toLowerCase())));
-  return [...saved,...matching].sort((a,b)=>a.event_date.localeCompare(b.event_date)).slice(0,limit);
+  const liveRows=live.rows.map(x=>normalizeUnlock(x,live.quotes)).filter(x=>x.event_date>=start&&(!end||x.event_date<end));
+  const merged=[...liveRows];
+  for(const r of saved){
+    const key=(r.title||'').toUpperCase().split(/\W+/)[0];
+    if(!merged.some(x=>x.event_date===r.event_date&&(x.symbol===key||(x.title||'').toLowerCase()===(r.title||'').toLowerCase()))) merged.push(r);
+  }
+  return merged.sort((a,b)=>a.event_date.localeCompare(b.event_date)||String(a.symbol||'').localeCompare(String(b.symbol||''))).slice(0,limit);
 }
 const novemberRelease='https://www.bls.gov/news.release/archives/ximpim_11172026.htm';
 const pncForecast='https://www.pnc.com/content/dam/pnc-com/pdf/aboutpnc/EconomicReports/neoandrounduparchives/PNC_Economics_Research_Weekly_Economic_Roundup_16_November_2026.pdf';
@@ -76,6 +132,47 @@ function calendarFilters(ctx,range){
   const dates='<form action="/calendar" method="get" class="calendar-date-form">'+(ctx.lang==='en'?'<input type="hidden" name="lang" value="en">':'')+'<input type="hidden" name="view" value="date"><label for="calendar-date">'+t(ctx,'Dooro taariikh','Custom date')+'</label><input id="calendar-date" type="date" name="date" required value="'+range.start+'"><button>'+t(ctx,'Eeg','Go')+'</button></form>';
   return '<div class="calendar-range-controls"><nav class="calendar-tabs">'+links.map(([mode,label])=>'<a href="'+editionHref(ctx,'/calendar'+(mode?'?view='+mode:''))+'"'+(range.mode===mode?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>'+dates+'</div>';
 }
+function calendarFlag(code){
+  const c=String(code||'').toUpperCase();
+  if(!/^[A-Z]{2}$/.test(c)) return '';
+  return String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0)));
+}
+const agencyLogoStem={
+  Fed:'agency-fed',BEA:'agency-bea',BLS:'agency-bls',RBA:'agency-rba',BoC:'agency-boc',
+  ECB:'agency-ecb',BoE:'agency-boe',BoJ:'agency-boj',ONS:'agency-ons'
+};
+function agencyInitials(label){
+  const s=String(label||'').trim();
+  if(!s) return '?';
+  if(/^[A-Za-z]{2,4}$/.test(s)) return s.toUpperCase();
+  const parts=s.split(/\s+/).filter(Boolean);
+  if(parts.length>=2) return parts.slice(0,3).map(w=>w[0]).join('').toUpperCase();
+  return s.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase()||'?';
+}
+function agencyLogo(label,size){
+  const dim=size||16;
+  const letters=escape(agencyInitials(label));
+  const alt=escape(label||'');
+  const fallback='<span class="cal-logo-fallback ta-fallback" hidden aria-hidden="true">'+letters+'</span>';
+  if(label==='Zaki News'&&typeof brandAssets!=='undefined'&&Object.hasOwn(brandAssets,'academy.png')){
+    return '<img class="cal-logo" src="/brand-logo/academy.png" alt="'+alt+'" width="'+dim+'" height="'+dim+'" loading="lazy" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false">'+fallback;
+  }
+  const stem=agencyLogoStem[label];
+  const file=stem&&typeof assetLogoFile==='function'?assetLogoFile(stem):null;
+  if(file) return '<img class="cal-logo" src="/asset-logo/'+file+'" alt="'+alt+'" width="'+dim+'" height="'+dim+'" loading="lazy" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false">'+fallback;
+  return '<span class="cal-logo-fallback ta-fallback" aria-hidden="true">'+letters+'</span>';
+}
+function agencyBadge(label){
+  return '<span class="calendar-badge">'+agencyLogo(label,16)+'<span>'+escape(label)+'</span></span>';
+}
+function calendarCountry(ctx,code){
+  const flag=calendarFlag(code);
+  return '<span class="calendar-country">'+(flag?'<span class="cal-flag" aria-hidden="true">'+flag+'</span>':'')+escape(countryLabel(ctx,code))+'</span>';
+}
+function agencyFilterButton(key,label,on){
+  const logo=key==='all'?'':agencyLogo(key==='fed'?'Fed':key==='bea'?'BEA':'BLS',16);
+  return '<button type="button" data-agency-filter="'+key+'" aria-pressed="'+(on?'true':'false')+'">'+logo+escape(label)+'</button>';
+}
 function countryLabel(ctx,code){
   if(!code)return t(ctx,'Dal lama cayimin','Country unspecified');
   if(code==='EU')return t(ctx,'Aagga euro','Euro area');
@@ -97,14 +194,14 @@ function macroTable(ctx,rows,start,end,size){
   }
   const known=timeline.filter(fits).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99').localeCompare(b.time||'99'));
   const localized=(day,options)=>new Intl.DateTimeFormat(ctx.lang,{timeZone:'UTC',...options}).format(new Date(day+'T00:00:00Z'));
-  const tag = label => label==='Fed'?'fed':label==='BEA'?'bea':label==='BLS'?'bls':'news';
+  const tag = label => ({Fed:'fed',BEA:'bea',BLS:'bls',RBA:'rba',BoC:'boc',ECB:'ecb',BoE:'boe',BoJ:'boj',ONS:'ons'})[label]||'news';
   const week=Array.from({length:size},(_,i)=>{
     const day=daysAfter(start,i);
     const count=known.filter(e=>e.date===day).length;
     return '<a href="#day-'+day+'" data-week-day="'+day+'"'+(day===calendarToday('America/New_York')?' class="calendar-today"':'')+'><span>'+escape(localized(day,{weekday:'short'}))+'</span><strong>'+day.slice(-2)+'</strong><small data-count>'+count+'</small></a>';
   }).join('');
-  const list=known.map(e=>'<article class="calendar-release" data-date="'+e.date+'" data-time="'+(e.time||'')+'" data-country="'+escape(e.country||(e.agency==='Zaki News'?'':'US'))+'" data-agency="'+tag(e.agency)+'" data-title="'+escape(e.title)+'"'+(e.actual||e.edited?' data-reported':'')+'><div class="calendar-date"><strong>'+e.date.slice(-2)+'</strong><span>'+escape(localized(e.date,{month:'short'}))+'</span></div><div class="calendar-event"><span class="calendar-badge">'+escape(e.agency)+'</span><span class="calendar-country">'+escape(countryLabel(ctx,e.country||(e.agency==='Zaki News'?'':'US')))+'</span>'+importanceBadge(ctx,importanceFor(e))+'<h2>'+escape(t(ctx,e.so||e.title,e.title))+'</h2></div><div class="calendar-event-time"><span>'+escape(e.time||'—')+(e.time?' ET':'')+'</span>'+publicLink(e.source,t(ctx,'Isha','Source')+' ↗')+'</div>'+resultFields(ctx,e)+'</article>').join('');
-  return '<section data-feed="calendar" data-last-date="'+end+'" data-first-date="'+start+'" class="visual-calendar"><p class="feed-status calendar-status">'+t(ctx,'Jadwalka BLS ee la kaydiyay · 17 Nofeembar 2026','BLS schedule snapshot · Nov 17, 2026')+'</p><div class="calendar-overview"><div><h2>'+(size===1?escape(localized(start,{dateStyle:'long'})):t(ctx,'Toddobaadka muuqda','Seven-day overview'))+'</h2><p>'+t(ctx,'Dooro maalin si aad u eegto dhacdooyinka. Waqtiyada waa ET.','Choose a day to jump to its releases. Times are Eastern.')+'</p></div><nav class="calendar-week" aria-label="'+(size===1?escape(localized(start,{dateStyle:'long'})):t(ctx,'Toddobaadka muuqda','Seven-day overview'))+'">'+week+'</nav></div><p class="meta calendar-impact-note">'+t(ctx,'Muhiimaddu waa qiimaynta tifaftirka Zaki News.','Importance is a Zaki News editorial rating.')+'</p>'+releaseFilter(ctx,rows)+'<div class="calendar-filter"><button type="button" data-agency-filter="all" aria-pressed="true">'+t(ctx,'Dhammaan ilaha','All agencies')+'</button><button type="button" data-agency-filter="fed" aria-pressed="false">Federal Reserve</button><button type="button" data-agency-filter="bea" aria-pressed="false">BEA</button><button type="button" data-agency-filter="bls" aria-pressed="false">BLS</button></div><p class="meta calendar-empty" hidden>'+t(ctx,'Dhacdooyin lagama helin xulashadan.','No releases match this selection.')+'</p><div class="feed-output calendar-releases">'+list+'</div></section><p class="calendar-sources">'+publicLink(blsSchedule,'BLS')+' · '+publicLink(beaSchedule,'BEA')+' · '+publicLink(fedSchedule,'Federal Reserve')+'</p>';
+  const list=known.map(e=>'<article class="calendar-release" data-date="'+e.date+'" data-time="'+(e.time||'')+'" data-country="'+escape(e.country||(e.agency==='Zaki News'?'':'US'))+'" data-agency="'+tag(e.agency)+'" data-title="'+escape(e.title)+'"'+(e.actual||e.edited?' data-reported':'')+'><div class="calendar-date"><strong>'+e.date.slice(-2)+'</strong><span>'+escape(localized(e.date,{month:'short'}))+'</span></div><div class="calendar-event">'+agencyBadge(e.agency)+calendarCountry(ctx,e.country||(e.agency==='Zaki News'?'':'US'))+importanceBadge(ctx,importanceFor(e))+'<h2>'+escape(t(ctx,e.so||e.title,e.title))+'</h2></div><div class="calendar-event-time"><span>'+escape(e.time||'—')+(e.time?' ET':'')+'</span>'+publicLink(e.source,t(ctx,'Isha','Source')+' ↗')+'</div>'+resultFields(ctx,e)+'</article>').join('');
+  return '<section data-feed="calendar" data-last-date="'+end+'" data-first-date="'+start+'" class="visual-calendar"><p class="feed-status calendar-status">'+t(ctx,'Jadwalka BLS ee la kaydiyay · 17 Nofeembar 2026','BLS schedule snapshot · Nov 17, 2026')+'</p><div class="calendar-overview"><div><h2>'+(size===1?escape(localized(start,{dateStyle:'long'})):t(ctx,'Toddobaadka muuqda','Seven-day overview'))+'</h2><p>'+t(ctx,'Dooro maalin si aad u eegto dhacdooyinka. Waqtiyada waa ET.','Choose a day to jump to its releases. Times are Eastern.')+'</p></div><nav class="calendar-week" aria-label="'+(size===1?escape(localized(start,{dateStyle:'long'})):t(ctx,'Toddobaadka muuqda','Seven-day overview'))+'">'+week+'</nav></div><p class="meta calendar-impact-note">'+t(ctx,'Muhiimaddu waa qiimaynta tifaftirka Zaki News.','Importance is a Zaki News editorial rating.')+'</p>'+releaseFilter(ctx,rows)+'<div class="calendar-filter">'+agencyFilterButton('all',t(ctx,'Dhammaan ilaha','All agencies'),true)+agencyFilterButton('fed','Federal Reserve',false)+agencyFilterButton('bea','BEA',false)+agencyFilterButton('bls','BLS',false)+'</div><p class="meta calendar-empty" hidden>'+t(ctx,'Dhacdooyin lagama helin xulashadan.','No releases match this selection.')+'</p><div class="feed-output calendar-releases">'+list+'</div></section><p class="calendar-sources">'+publicLink(blsSchedule,'BLS')+' · '+publicLink(beaSchedule,'BEA')+' · '+publicLink(fedSchedule,'Federal Reserve')+'</p>';
 }
 
 const foreignReleases=[

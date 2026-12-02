@@ -3,7 +3,7 @@ const toolsNav = {
   'crypto-bubbles':['Crypto bubble','Crypto bubbles'],'profit-calculator':['Xisaabiyaha faa’iidada','Profit calculator'],
   'smart-money':['Smart Money','Smart Money'],markets:['Suuqyada','Markets'], highlights:['Muuqaalka suuqa','Crypto highlights'], unlocks:['Furitaanka tokennada','Token unlocks'],
   calendar:['Jadwalka dhaqaalaha','Economic calendar'], halving:['Bitcoin halving','Bitcoin halving'],
-  'fed-watch':['Fed Rate Watch','Fed Rate Watch'], 'altcoin-season':['Tusaha Altcoin Season','Altcoin Season Index'], 'bitcoin-treasuries':['Bitcoin Treasuries','Bitcoin Treasuries'], 'top-assets':['Hantida ugu qiimaha badan','Top Assets by Market Cap'],
+  'fed-watch':['Fed Rate Watch','Fed Rate Watch'], 'altcoin-season':['Tusaha Altcoin Season','Altcoin Season Index'], 'bitcoin-treasuries':['Bitcoin Treasuries','Bitcoin Treasuries'], 'top-assets':['100-ka hantida ugu qiimaha badan','Top 100 Assets by Market Cap'],
   debt:['Deynta Maraykanka','US debt'], charts:['Jaantusyada','Charts'], liquidations:['Likwideeynta','Liquidations']
 };
 const switchLabels={...toolsNav,ticker:['Qiimaha tooska ah','Price ticker'],newsletter:['Warsidaha','Newsletter']};
@@ -315,7 +315,7 @@ function siteFooter(ctx){
     ['/fed-watch',['Fed Rate Watch','Fed Rate Watch']],
     ['/altcoin-season',['Tusaha Altcoin Season','Altcoin Season Index']],
     ['/bitcoin-treasuries',['Bitcoin Treasuries','Bitcoin Treasuries']],
-    ['/top-assets',['Hantida ugu qiimaha badan','Top Assets by Market Cap']],
+    ['/top-assets',['100-ka hantida ugu qiimaha badan','Top 100 Assets by Market Cap']],
     ['/profit-calculator',['Xisaabiyaha faa’iidada','Profit calculator']],
     ['https://zakibubble.zakariyaacademy.com',['Crypto bubble','Crypto bubbles'],true],
     ['/halving',['Bitcoin halving','Bitcoin halving']],
@@ -329,6 +329,7 @@ function siteFooter(ctx){
   const learn=[
     [editionHref(ctx,'/topic/education'),t(ctx,'Hagayaasha','Guides')],
     [editionHref(ctx,'/videos'),t(ctx,'Muuqaallada','Videos')],
+    ['https://t.me/Zakihalal_bot',t(ctx,'Zaki Halal Bot','Zaki Halal Bot'),true],
     [ctx.profile.website||academy,t(ctx,'Koorsada Zakariya Academy','Zakariya Academy courses'),true]
   ];
   const about=[
@@ -379,7 +380,7 @@ const edToolMeta={
   '/fed-watch':[['Fed Rate Watch','Fed Rate Watch'],['Tirinta FOMC iyo fursadaha dulsaarka','FOMC countdown and rate odds'],'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2M5 5l2 2"/>'],
   '/altcoin-season':[['Tusaha Altcoin Season','Altcoin Season Index'],['Bitcoin season mise altcoin season?','Bitcoin season or altcoin season?'],'<path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/>'],
   '/bitcoin-treasuries':[['Bitcoin Treasuries','Bitcoin Treasuries'],['Shirkadaha haysta Bitcoin','Public companies holding Bitcoin'],'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2M12 12v4"/>'],
-  '/top-assets':[['Hantida ugu qiimaha badan','Top Assets by Market Cap'],['Dahab, saamiyo, BTC iyo ETF-yo','Gold, stocks, BTC and ETFs ranked'],'<path d="M4 20V10m6 10V4m6 16v-8m4 8H2"/>'],
+  '/top-assets':[['100-ka hantida ugu qiimaha badan','Top 100 Assets by Market Cap'],['Dahab, saamiyo, BTC iyo ETF-yo','Gold, stocks, BTC and ETFs ranked'],'<path d="M4 20V10m6 10V4m6 16v-8m4 8H2"/>'],
   '/halving':[['Bitcoin halving','Bitcoin halving'],['Jadwalka soo saarista Bitcoin','Bitcoin issuance schedule'],'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],
   '/highlights':[['Muuqaalka suuqa','Crypto highlights'],['Lammaanaha ugu dhaqsaha badan','Fast-moving crypto pairs'],'<polygon points="12 3 14.5 9 21 9.5 16 14 17.5 21 12 17.5 6.5 21 8 14 3 9.5 9.5 9"/>'],
   '/commodities':[['Badeecadaha','Commodities'],['Sabuuradda badeecadaha','Commodity price board'],'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/>'],
