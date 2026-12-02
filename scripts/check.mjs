@@ -65,6 +65,54 @@ for (const path of ['/','/?lang=en','/article/openai-dots-chatgpt-plus?lang=en',
   assert.match(html,/rel="manifest"[^>]*href="\/site\.webmanifest"/, path+' webmanifest link');
   assert.match(html,/theme-color[^>]*#F04E23/, path+' theme-color');
 }
+
+// Calendar Actual/Forecast/Previous from free official + consensus feeds (before About assertion).
+const fetchBeforeCalendarValues=globalThis.fetch;
+globalThis.fetch=async (req,...rest)=>{
+  const url=String(req?.url||req);
+  if(url.includes('ff_calendar_thisweek')) return Response.json([
+    {title:'Non-Farm Employment Change',country:'USD',date:'2026-12-04T08:30:00-05:00',impact:'High',forecast:'92K',previous:'165K'},
+    {title:'Unemployment Rate',country:'USD',date:'2026-12-04T08:30:00-05:00',impact:'High',forecast:'4.1%',previous:'4.1%'}
+  ]);
+  if(url.includes('api.bls.gov')&&url.includes('CES0000000001')) return Response.json({status:'REQUEST_SUCCEEDED',Results:{series:[{data:[
+    {year:'2026',period:'M10',value:'159293'},{year:'2026',period:'M09',value:'159128'},{year:'2026',period:'M08',value:'159068'}
+  ]}]}});
+  if(url.includes('api.bls.gov')&&url.includes('LNS14000000')) return Response.json({status:'REQUEST_SUCCEEDED',Results:{series:[{data:[
+    {year:'2026',period:'M10',value:'4.1'},{year:'2026',period:'M09',value:'4.2'}
+  ]}]}});
+  if(url.includes('api.bls.gov')&&url.includes('CUSR0000SA0')) return Response.json({status:'REQUEST_SUCCEEDED',Results:{series:[{data:[
+    {year:'2026',period:'M10',value:'337.476'},{year:'2026',period:'M09',value:'336.298'},{year:'2026',period:'M08',value:'334.131'}
+  ]}]}});
+  if(url.includes('api.bls.gov')&&url.includes('CUUR0000SA0')) return Response.json({status:'REQUEST_SUCCEEDED',Results:{series:[{data:[
+    {year:'2026',period:'M10',value:'337.511'},{year:'2026',period:'M09',value:'336.940'}
+  ]}]}});
+  if(url.includes('newyorkfed.org')) return Response.json({refRates:[{effectiveDate:'2026-12-01',targetRateFrom:3.75,targetRateTo:4.00,percentRate:3.89}]});
+  return fetchBeforeCalendarValues(req,...rest);
+};
+try{
+  const nfpPage=await (await get('/calendar?lang=en&view=date&date=2026-12-04')).text();
+  assert.match(nfpPage,/Employment Situation/);
+  assert.match(nfpPage,/\+165K/);
+  assert.match(nfpPage,/92K/);
+  assert.match(nfpPage,/4\.1%/);
+  const nfpCard=nfpPage.split('data-title="Employment Situation"')[1]?.slice(0,2500)||'';
+  assert.match(nfpCard,/\+165K/);
+  assert.match(nfpCard,/92K/);
+  assert.match(nfpCard,/4\.1%/);
+  const fomcPage=await (await get('/calendar?lang=en&view=date&date=2026-12-09')).text();
+  const fomcCard=fomcPage.split('data-title="FOMC rate decision"')[1]?.slice(0,2500)||'';
+  assert.match(fomcCard,/3\.75–4\.00%/);
+  assert.match(fomcCard,/TBA/);
+  const gdpPage=await (await get('/calendar?lang=en&view=date&date=2026-12-23')).text();
+  const gdpCard=gdpPage.split('data-title="GDP, third estimate"')[1]?.slice(0,2500)||'';
+  assert.match(gdpCard,/TBA/);
+  assert.match(gdpCard,/Unavailable/);
+  const soNfp=await (await get('/calendar?view=date&date=2026-12-04')).text();
+  assert.match(soNfp,/Dhabta/);
+  assert.match(soNfp,/Saadaasha/);
+  assert.match(soNfp,/Hore/);
+  assert.match(soNfp,/Lama shaacin|92K|\+165K/);
+} finally { globalThis.fetch=fetchBeforeCalendarValues; }
 assert.match(await (await get('/studio')).text(),/Ku gal ChatGPT/);
 assert.match(await (await get('/studio','owner')).text(),/Maqaal cusub/);
 assert.equal((await get('/studio','other')).status,403);

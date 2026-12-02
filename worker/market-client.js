@@ -129,15 +129,22 @@ for(const panel of document.querySelectorAll('[data-feed]:not([data-feed="prices
         const source=element('a','');source.className='ed-ext-link';source.href='https://www.bls.gov/schedule/';source.target='_blank';source.rel='noopener noreferrer';source.innerHTML=t('Isha','Source')+' <svg class="ed-ext-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.8L8.8 3.2"/><path d="M5 3.2h3.8V7"/></svg>';
         right.append(element('span',e.time?e.time+' ET':'—'),source);
         const results=element('dl','');results.className='calendar-results';
+        const tba=t('Lama shaacin','TBA'), missing=t('Lama heli karo','Unavailable');
         for(const [name,label] of [['actual',t('Dhabta','Actual')],['forecast',t('Saadaasha','Forecast')],['previous',t('Hore','Previous')]]){
           const item=element('div','');item.dataset.result=name;
-          item.append(element('dt',label),element('dd','—'));results.append(item);
+          const dd=element('dd','');
+          if(e[name]) dd.textContent=e[name];
+          else if(name==='forecast'&&e.forecastPending){ dd.textContent=tba; dd.className='is-tba'; }
+          else if(name==='previous'&&e.previousUnavailable){ dd.textContent=missing; dd.className='is-missing'; }
+          else dd.textContent='—';
+          if(e[name+'Sub']){ const sub=element('small',e[name+'Sub']); dd.append(sub); }
+          item.append(element('dt',label),dd);results.append(item);
         }
         card.append(date,title,right,results);
         return card;
       });
       list.querySelectorAll('[data-agency="bls"]:not([data-reported])').forEach(e=>e.remove());
-      list.append(...rows);organize();status(panel,'');
+      list.append(...rows);organize();
     }).catch(()=>{});
   }
   if(key==='forex')json('/data/forex').then(rates=>{

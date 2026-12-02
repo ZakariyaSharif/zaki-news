@@ -224,14 +224,16 @@ function feeds(ctx,path,db){
   });
   if(path==='/data/calendar'&&enabled(ctx,'calendar')) return marketData('bls',3600,async()=>{
     const raw=await remote('https://www.bls.gov/schedule/news_release/bls.ics','text').catch(()=>null);
-    if(!raw) return {events:blsSnapshot,snapshot:true};
+    const pack=await loadCalendarValues().catch(()=>null);
+    const attach=events=>(events||[]).map(e=>pack?applyCalendarValues({...e,agency:'BLS',country:'US'},pack):e);
+    if(!raw) return {events:attach(blsSnapshot),snapshot:true};
     const ics=raw.replace(/\r?\n[ \t]/g,'');
     const events=ics.split('BEGIN:VEVENT').slice(1).flatMap(block=>{
       const match=block.match(/^DTSTART[^:]*:(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/m);
       const summary=block.match(/^SUMMARY:(.+)/m)?.[1]?.trim().replace(/\\([,;])/g,'$1');
       return match&&summary?[{date:match.slice(1,4).join('-'),time:match[4]?match[4]+':'+match[5]:'',title:summary}]:[];
     }).sort((a,b)=>a.date.localeCompare(b.date));
-    return {events};
+    return {events:attach(events)};
   });
   return text('Not found',404);
 }
@@ -671,7 +673,7 @@ async function marketPage(ctx,key,db){
   if(key==='calendar'){
     const range=calendarRange(ctx,calendarToday('America/New_York'));
     const rows=await dbAll(db,"SELECT * FROM schedules WHERE kind='calendar' AND event_date>=? AND (?='' OR event_date<?) ORDER BY event_date,id LIMIT 200",range.start,range.end,range.end);
-    content=calendarFilters(ctx,range)+macroTable(ctx,rows,range.start,range.end,range.size);
+    content=calendarFilters(ctx,range)+await macroTable(ctx,rows,range.start,range.end,range.size);
   }
   if(key==='calendar') return layout(ctx,title,terminalShell(ctx,'<div class="calendar-intro"><h1>'+title+'</h1><p>'+t(ctx,'Warbixinnada dhaqaalaha iyo go’aannada bangiyada dhexe ee suuqyada waaweyn.','Economic releases and central bank decisions across major markets.')+'</p></div>'+content),{terminal:'calendar'});
   return publisherPage(ctx,title,content,{wide:key==='unlocks'});
