@@ -203,10 +203,16 @@ try {
   try {
   const unlocks=await (await get('/unlocks?lang=en&view=week')).text();
   assert.match(unlocks,/KAITO/);
-  assert.match(unlocks,/Circulating supply/);
+  assert.match(unlocks,/% of supply/);
+  assert.match(unlocks,/Source: /);
+  assert.match(unlocks,/PatternPlus \(CC BY 4\.0\)/);
+  assert.doesNotMatch(unlocks,/<th>Source<\/th>/);
   assert.doesNotMatch(unlocks,/Walrus/);
-  assert.match(unlocks,/Time TBC/);
+  assert.doesNotMatch(unlocks,/Time TBC/);
+  assert.doesNotMatch(unlocks,/Waqtiga lama sheegin/);
+  assert.doesNotMatch(unlocks,/ed-chart-arrow/);
   assert.match(unlocks,/Unlock value over the next 30 days/);
+  assert.match(unlocks,/Large unlocks \(>1%\)/);
   assert.doesNotMatch(unlocks,/ USDT/);
   const calendar=await (await get('/calendar?lang=en&view=week')).text();
   assert.match(calendar,/FOMC meeting minutes/);
@@ -266,6 +272,8 @@ try{
   assert.match(todayUnlocks,/>PatternPlus<\/a>/);
   assert.match(todayUnlocks,/>Today</);
   assert.doesNotMatch(todayUnlocks,/Kaito/);
+  assert.doesNotMatch(todayUnlocks,/ed-chart-arrow/);
+  assert.doesNotMatch(todayUnlocks,/Time TBC/);
   } finally { globalThis.fetch=fetchDuringTodayUnlocks; }
 }finally{globalThis.Date=actualDate;}
 for(const path of ['/','/?lang=en']){
@@ -445,31 +453,31 @@ for(const id of ['liquidation-map','price-heatmap'])assert.ok(liquidationMaps.in
 assert.ok(liquidationMaps.includes('data-price-profile'));
 
 const smartMoney=await (await get('/smart-money?lang=en')).text();
-assert.match(smartMoney,/Ethereum Smart Money/);
-assert.match(smartMoney,/Nansen 24-hour snapshot · November 24, 2026, 09:23 UTC/);
-assert.match(smartMoney,/>NKP</);
-assert.match(smartMoney,/>TAC</);
-assert.match(smartMoney,/>REKT</);
-assert.match(smartMoney,/>CFG</);
-assert.match(smartMoney,/>HASHAI</);
-assert.match(smartMoney,/Top five tokens/);
-assert.match(smartMoney,/Top 5 outflows/);
-assert.match(smartMoney,/No outflow data in this snapshot/);
-assert.match(smartMoney,/class="sm-analysis"/);
-assert.match(smartMoney,/>Read the analysis</);
+assert.match(smartMoney,/Ethereum Token Flow|Ethereum Smart Money/);
+assert.match(smartMoney,/class="sm-pill is-(live|stale)"/);
+assert.match(smartMoney,/UTC/);
+assert.match(smartMoney,/Top 10 net buyers|Top 10 by net inflow/);
+assert.match(smartMoney,/Top 10 net sellers|Top 10 by net outflow/);
 assert.match(smartMoney,/sm-token-link/);
 assert.match(smartMoney,/aria-current="page"/);
 assert.match(smartMoney,/>Solana</);
 assert.match(smartMoney,/>Base</);
+assert.doesNotMatch(smartMoney,/Nansen 24-hour snapshot/);
+assert.doesNotMatch(smartMoney,/ed-row-affordance/);
 assert.doesNotMatch(smartMoney,/NANSEN_API_KEY/);
 assert.doesNotMatch(smartMoney,/apikey/i);
-const smartMoneySol=await (await get('/smart-money?chain=solana&lang=en')).text();
-assert.match(smartMoneySol,/Solana Smart Money/);
-assert.match(smartMoneySol,/bundled snapshot covers Ethereum only/);
+assert.doesNotMatch(smartMoney,/<td class="sm-num">—<\/td>/);
+assert.doesNotMatch(smartMoney,/class="sm-flow is-flat">\$0</);
+for(const chain of ['solana','base']){
+  const page=await (await get('/smart-money?chain='+chain+'&lang=en')).text();
+  assert.match(page,new RegExp(chain[0].toUpperCase()+chain.slice(1)+' (Token Flow|Smart Money)'));
+  assert.match(page,/class="sm-pill is-(live|stale)"/);
+  assert.doesNotMatch(page,/not available yet/);
+}
 const smartMoneySo=await (await get('/smart-money')).text();
-assert.match(smartMoneySo,/Akhri falanqaynta/);
-assert.match(smartMoneySo,/24 Nofeembar 2026, 09:23 UTC/);
-console.log('Smart Money snapshot fallback, chain tabs, and analysis button passed.');
+assert.match(smartMoneySo,/class="sm-pill is-(live|stale)"/);
+assert.match(smartMoneySo,/UTC/);
+console.log('Smart Money live feeds, last-good fallback, chain tabs and table layout passed.');
 
 const resourcesEn=await (await get('/resources?lang=en')).text();
 assert.match(resourcesEn,/Hoopay Wallet/);

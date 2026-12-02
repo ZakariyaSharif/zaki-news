@@ -1,6 +1,6 @@
 // Reusable live filter for .ta-table rows. Wrap the search box and the table in [data-table-search].
-function tableSearchBox(ctx){
-  const ph=t(ctx,'Raadi shirkad ama ticker','Search company or ticker');
+function tableSearchBox(ctx,opts={}){
+  const ph=opts.placeholder||t(ctx,'Raadi shirkad ama ticker','Search company or ticker');
   const clear=t(ctx,'Tirtir raadinta','Clear search');
   return '<div class="ta-search">'+
     '<label class="ta-search-field"><span class="visually-hidden">'+escape(ph)+'</span>'+

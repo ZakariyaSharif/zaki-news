@@ -426,12 +426,6 @@ function unlockStamp(ts){
   return new Date(ts*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
 }
 const unlockMonths=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function unlockWhenLabel(ctx,row){
-  const [,month,day]=row.event_date.split('-').map(Number);
-  const date=unlockMonths[month-1]+' '+day;
-  const hour=unlockHours[unlockSymbol(row)+'/'+row.event_date];
-  return hour?date+', '+hour+' UTC':date+', '+t(ctx,'Waqtiga lama sheegin','Time TBC');
-}
 function unlockState(row,now=Date.now()){
   const today=calendarToday('UTC');
   const hour=unlockHours[unlockSymbol(row)+'/'+row.event_date];
@@ -440,20 +434,104 @@ function unlockState(row,now=Date.now()){
   const isPast=row.event_date<today||(isToday&&start!=null&&start<=now);
   return {isToday,isPast};
 }
-function unlockSupplyCell(ctx,row){
+function unlockWhenLabel(ctx,row,short=false){
+  const [year,month,day]=row.event_date.split('-').map(Number);
+  if(ctx.lang==='en') return short?unlockMonths[month-1]+' '+day:unlockMonths[month-1]+' '+day+', '+year;
+  const so=['Jannaayo','Febraayo','Maarso','Abriil','Maajo','Juun','Luuliyo','Agoosto','Sebtembar','Oktoobar','Nofeembar','Diseembar'];
+  const soShort=['Jan','Feb','Mar','Abr','Majo','Juun','Luul','Ago','Seb','Okt','Nof','Dis'];
+  return short?day+' '+soShort[month-1]:day+' '+so[month-1]+' '+year;
+}
+function unlockTimeHint(ctx,row){
+  const hour=unlockHours[unlockSymbol(row)+'/'+row.event_date];
+  if(hour) return hour+' UTC';
+  return t(ctx,'Waqtiga lama sheegin','Time not announced');
+}
+function unlockCountdown(ctx,row,now=Date.now()){
+  const state=unlockState(row,now);
+  if(state.isToday) return {kind:'today',text:t(ctx,'Maanta','Today')};
+  if(state.isPast) return {kind:'past',text:t(ctx,'Dhaafay','Passed')};
+  const hour=unlockHours[unlockSymbol(row)+'/'+row.event_date];
+  if(hour){
+    const start=Date.parse(row.event_date+'T'+hour+':00Z');
+    const ms=Math.max(0,start-now);
+    const d=Math.floor(ms/86400000);
+    const h=Math.floor((ms%86400000)/3600000);
+    const parts=[];
+    if(d) parts.push(ctx.lang==='en'?d+'d':d+'m');
+    if(h||!d) parts.push(ctx.lang==='en'?h+'h':h+'s');
+    return {kind:d<=1?'soon':'later',text:ctx.lang==='en'?'in '+parts.join(' '):parts.join(' ')+' gudahood'};
+  }
+  const today=calendarToday('UTC');
+  const days=Math.round((Date.parse(row.event_date+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
+  if(days<=0) return {kind:'today',text:t(ctx,'Maanta','Today')};
+  if(days===1) return {kind:'soon',text:t(ctx,'Berri','Tomorrow')};
+  return {kind:'later',text:ctx.lang==='en'?'in '+days+'d':days+'m gudahood'};
+}
+function unlockTokenParts(row){
+  const raw=String(row.title||'').trim();
+  const official=String(row.symbol||'').toUpperCase();
+  if(raw.includes('·')){
+    const left=raw.split('·')[0].trim();
+    const name=raw.split('·').slice(1).join('·').trim();
+    const sym=(official||left).toUpperCase();
+    return {sym,name:name&&name.toUpperCase()!==sym?name:'',title:raw};
+  }
+  if(official){
+    const name=raw.toUpperCase()===official?'':(raw.toUpperCase().startsWith(official)?raw.slice(official.length).replace(/^[ ·\-:]+/,'').trim():raw);
+    return {sym:official,name:name&&name.toUpperCase()!==official?name:'',title:raw};
+  }
+  return {sym:'',name:raw,title:raw};
+}
+function unlockTokenCell(row){
+  const {sym,name}=unlockTokenParts(row);
+  const icon=coinIcon((sym||name||'?').toLowerCase());
+  if(!sym) return '<div class="uk-token">'+icon+'<span class="uk-token-text"><strong class="uk-sym uk-title">'+escape(name)+'</strong></span></div>';
+  return '<div class="uk-token">'+icon+'<span class="uk-token-text"><strong class="uk-sym">'+escape(sym)+'</strong>'+(name?'<span class="uk-name" title="'+escape(name)+'">'+escape(name)+'</span>':'')+'</span></div>';
+}
+function unlockSupplyPct(row){
   const amount=Number(row.amount);
   const supply=rowUnlockSupply(row);
-  if(supply&&supply.total>0&&Number.isFinite(amount)){
-    const circ=Math.max(0,supply.circulating);
-    const unlock=Math.max(0,amount);
-    const locked=Math.max(0,supply.total-circ-unlock);
-    const pct=n=>100*n/supply.total;
-    const circPct=pct(circ),unlockPct=pct(unlock),lockedPct=pct(locked);
-    const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:n>=10?1:2})+'%';
-    const title=t(ctx,'Sahayda wareegaysa','Circulating supply')+' '+fmt(circPct)+' · '+t(ctx,'Furitaankan','This unlock')+' '+fmt(unlockPct)+' · '+t(ctx,'Xiran','Locked')+' '+fmt(lockedPct);
-    return '<div class="unlock-supply" title="'+escape(title)+'"><div class="unlock-supply-bar" aria-hidden="true"><i class="is-circ" style="width:'+circPct.toFixed(2)+'%"></i><i class="is-unlock" style="width:'+unlockPct.toFixed(2)+'%"></i><i class="is-locked" style="width:'+lockedPct.toFixed(2)+'%"></i></div><small>'+fmt(circPct)+' / '+fmt(unlockPct)+' / '+fmt(lockedPct)+'</small></div>';
-  }
-  return row.supply==null?'—':row.supply+'%';
+  if(supply&&supply.circulating>0&&Number.isFinite(amount)&&amount>=0) return {pct:100*amount/supply.circulating,basis:'circ'};
+  if(row.supply!=null&&Number.isFinite(Number(row.supply))) return {pct:Number(row.supply),basis:'total'};
+  return {pct:null,basis:null};
+}
+function formatUnlockPct(pct){
+  if(!Number.isFinite(pct)) return '—';
+  const digits=pct>=10?1:pct>=1?2:pct>=0.01?2:4;
+  return pct.toLocaleString('en-US',{maximumFractionDigits:digits,minimumFractionDigits:0})+'%';
+}
+function unlockTier(pct){
+  if(!Number.isFinite(pct)) return 'none';
+  if(pct>=1) return 'large';
+  if(pct>=0.1) return 'mid';
+  return 'small';
+}
+function unlockPctCell(ctx,row){
+  const info=unlockSupplyPct(row);
+  const pct=info.pct;
+  if(!Number.isFinite(pct)) return '<span class="uk-muted">—</span>';
+  const tier=unlockTier(pct);
+  const bar=Math.max(pct>=0.05?4:0,Math.min(100,pct));
+  const basis=info.basis==='circ'?t(ctx,'ee sahayda wareegaysa','of circulating supply'):t(ctx,'ee wadarta sahayda','of total supply');
+  const title=formatUnlockPct(pct)+' '+basis;
+  return '<div class="uk-pct" title="'+escape(title)+'"><span class="uk-pill uk-tier-'+tier+'">'+formatUnlockPct(pct)+'</span><span class="uk-pct-bar" aria-hidden="true"><i style="width:'+bar.toFixed(2)+'%"></i></span></div>';
+}
+function unlockDateCell(ctx,row){
+  const hour=unlockHours[unlockSymbol(row)+'/'+row.event_date];
+  const count=unlockCountdown(ctx,row);
+  const hint=unlockTimeHint(ctx,row);
+  const when='<time datetime="'+escape(row.event_date+(hour?'T'+hour+':00Z':''))+'" title="'+escape(hint)+'"><span class="uk-date-full">'+escape(unlockWhenLabel(ctx,row))+'</span><span class="uk-date-short">'+escape(unlockWhenLabel(ctx,row,true))+'</span></time>';
+  return '<div class="uk-date">'+when+'<span class="uk-count uk-count-'+count.kind+'">'+escape(count.text)+'</span></div>';
+}
+function unlockSupplyCell(ctx,row){
+  return unlockPctCell(ctx,row);
+}
+function unlockDetails(ctx,row){
+  const symbol=unlockSymbol(row);
+  const quote=rowUnlockQuote(row);
+  const stamp=quote?(row.priceSource||'CoinGecko')+(quote.ts?' · '+unlockStamp(quote.ts):''):'';
+  const price=quote?'<span data-stream="'+(unlockGateSymbols.includes(symbol)?'gate':'')+'" data-time="'+(quote.ts||'')+'" data-unlock-price="'+escape(symbol)+'" title="'+escape(stamp)+'">'+usdPrice(quote.price)+'</span>':'—';
+  return '<td class="uk-col-date">'+unlockDateCell(ctx,row)+'</td><td class="uk-num uk-col-price">'+price+'</td>';
 }
 function unlockOutlookChart(ctx,rows){
   const today=calendarToday('UTC');
@@ -468,7 +546,7 @@ function unlockOutlookChart(ctx,rows){
     cur.value+=value;
     bag.set(sym,cur);
   }
-  const items=[...bag.entries()].sort((a,b)=>b[1].value-a[1].value);
+  const items=[...bag.entries()].sort((a,b)=>b[1].value-a[1].value).slice(0,10);
   if(!items.length) return '';
   const max=items[0][1].value;
   const bars=items.map(([sym,info])=>{
@@ -477,29 +555,85 @@ function unlockOutlookChart(ctx,rows){
   }).join('');
   return '<section class="unlock-outlook"><h2>'+t(ctx,'Qiimaha furitaanka 30-ka maalmood ee soo socda','Unlock value over the next 30 days')+'</h2>'+bars+'</section>';
 }
-
-function unlockDetails(ctx,row){
-  const symbol=unlockSymbol(row);
-  const hour=unlockHours[symbol+'/'+row.event_date];
-  const quote=rowUnlockQuote(row);
-  const state=unlockState(row);
-  const badge=state.isToday?'<span class="unlock-badge">'+t(ctx,'Maanta','Today')+'</span>':'';
-  const when='<time datetime="'+escape(row.event_date+(hour?'T'+hour+':00Z':''))+'">'+escape(unlockWhenLabel(ctx,row))+'</time>'+badge;
-  const stamp=quote?(row.priceSource||'CoinGecko')+(quote.ts?' · '+unlockStamp(quote.ts):''):'';
-  const price=quote?'<span data-stream="'+(unlockGateSymbols.includes(symbol)?'gate':'')+'" data-time="'+(quote.ts||'')+'" data-unlock-price="'+escape(symbol)+'" title="'+escape(stamp)+'">'+usdPrice(quote.price)+'</span>':'—';
-  return '<td class="unlock-when">'+when+'</td><td>'+price+'</td>';
+function unlockSummaryCards(ctx,rows){
+  if(!rows.length) return '';
+  const today=calendarToday('UTC');
+  const weekEnd=daysAfter(today,7);
+  const upcoming=rows.filter(r=>r.event_date>=today);
+  const week=upcoming.filter(r=>r.event_date<weekEnd);
+  const weekVal=week.reduce((s,r)=>s+(rowUnlockValue(r)||0),0);
+  let biggest=null,best=-1;
+  for(const r of upcoming){
+    const v=rowUnlockValue(r);
+    if(Number.isFinite(v)&&v>best){best=v;biggest=r;}
+  }
+  const biggestBits=biggest?unlockTokenParts(biggest):null;
+  const weekN=week.length;
+  const weekCount=ctx.lang==='en'?(weekN+' unlock'+(weekN===1?'':'s')):weekN+' furitaan';
+  return '<section class="uk-cards" aria-label="'+t(ctx,'Soo koobidda furitaanka','Unlock summary')+'">'+
+    '<article class="uk-card"><p class="uk-card-kicker">'+t(ctx,'7-da maalmood ee soo socota','Next 7 days')+'</p><p class="uk-card-value">'+compactUsd(weekVal)+'</p><p class="uk-card-sub">'+escape(weekCount)+'</p></article>'+
+    '<article class="uk-card">'+(biggest?'<p class="uk-card-kicker">'+t(ctx,'Kan ugu weyn ee soo socda','Biggest upcoming')+'</p><p class="uk-card-value">'+compactUsd(best)+'</p><p class="uk-card-sub"><span class="uk-card-sym">'+escape(biggestBits.sym)+'</span> · '+escape(unlockWhenLabel(ctx,biggest))+'</p>':'<p class="uk-card-kicker">'+t(ctx,'Kan ugu weyn ee soo socda','Biggest upcoming')+'</p><p class="uk-card-value">—</p>')+'</article>'+
+    '<article class="uk-card"><p class="uk-card-kicker">'+t(ctx,'Furitaannada soo socda','Upcoming unlocks')+'</p><p class="uk-card-value">'+upcoming.length.toLocaleString('en-US')+'</p><p class="uk-card-sub">'+t(ctx,'Dhacdooyin la xaqiijiyay','Verified events')+'</p></article>'+
+  '</section>';
+}
+function unlockSortScript(){
+  return '<script>(function(){document.querySelectorAll("[data-uk-table]").forEach(function(root){var table=root.querySelector("table");if(!table||!table.tBodies[0])return;var body=table.tBodies[0];var buttons=root.querySelectorAll("[data-uk-sort]");function dataRows(){return Array.prototype.filter.call(body.rows,function(r){return!r.classList.contains("ta-search-empty")})}function val(row,key){var cell=row.querySelector("[data-uk-key=\\""+key+"\\"]");if(!cell)return null;var raw=cell.getAttribute("data-sort-value");if(raw===null||raw==="")return null;var n=Number(raw);return Number.isFinite(n)?n:raw}function sortBy(key,dir){var rows=dataRows();var empty=body.querySelector("tr.ta-search-empty");rows.sort(function(a,b){var av=val(a,key),bv=val(b,key);if(av==null&&bv==null)return 0;if(av==null)return 1;if(bv==null)return -1;if(typeof av==="number"&&typeof bv==="number")return (av-bv)*dir;return String(av).localeCompare(String(bv))*dir});rows.forEach(function(r){body.appendChild(r)});if(empty)body.appendChild(empty);buttons.forEach(function(btn){var on=btn.getAttribute("data-uk-sort")===key;btn.setAttribute("aria-sort",on?(dir>0?"ascending":"descending"):"none")})}buttons.forEach(function(btn){btn.addEventListener("click",function(){var key=btn.getAttribute("data-uk-sort");var cur=btn.getAttribute("aria-sort");var dir=cur==="descending"||cur==="none"?1:-1;if(key==="value"||key==="pct") dir=cur==="ascending"?-1:1;sortBy(key,dir)})})})})();</script>';
 }
 function scheduleTable(ctx,rows,unlock){
   if(!rows.length) return '<p class="meta">'+t(ctx,'Weli dhacdo la xaqiijiyay ma jirto.','No verified events are listed yet.')+'</p>';
-  const head=unlock?['Token',t(ctx,'Isha','Source'),t(ctx,'Waqtiga furitaanka','Unlock date / time'),t(ctx,'Qiimaha token-ka','Token price'),t(ctx,'Tirada','Amount'),t(ctx,'Qiimaha furitaanka','Unlock value'),t(ctx,'Sahayda wareegaysa','Circulating supply')]:[t(ctx,'Dhacdo','Event'),t(ctx,'Taariikh','Date')];
-  const sourceCell=r=>'<td>'+publicLink(r.source,(r.source===unlockSource||(r.source||'').includes('pattern.plus'))?'PatternPlus':new URL(r.source).hostname.replace(/^www\./,''))+'</td>';
-  return '<div class="studio-table"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>{
-    if(!unlock) return '<tr><td>'+publicLink(r.source,r.title)+'</td><td>'+escape(r.event_date)+'</td></tr>';
-    const sym=unlockSymbol(r);
+  if(!unlock){
+    const head=[t(ctx,'Dhacdo','Event'),t(ctx,'Taariikh','Date')];
+    return '<div class="studio-table"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><td>'+publicLink(r.source,r.title)+'</td><td>'+escape(r.event_date)+'</td></tr>').join('')+'</tbody></table></div>';
+  }
+  return unlockProTable(ctx,rows,{compact:true});
+}
+function unlockSortHead(ctx,key,label,shortLabel,current){
+  const sort=current===key?'ascending':'none';
+  const text='<span class="uk-head-full">'+label+'</span><span class="uk-head-short">'+(shortLabel||label)+'</span>';
+  return '<th class="uk-col-'+key+(key==='value'||key==='pct'||key==='price'||key==='amount'?' uk-num':'')+'"><button type="button" class="uk-sort" data-uk-sort="'+key+'" aria-sort="'+sort+'">'+text+'<span class="uk-sort-icon" aria-hidden="true"></span></button></th>';
+}
+function unlockProTable(ctx,rows,opts={}){
+  if(!rows.length) return '<p class="meta">'+t(ctx,'Weli dhacdo la xaqiijiyay ma jirto.','No verified events are listed yet.')+'</p>';
+  const compact=!!opts.compact;
+  const head=compact
+    ? '<th>'+t(ctx,'Token','Token')+'</th>'+unlockSortHead(ctx,'date',t(ctx,'Taariikhda','Date'),t(ctx,'Taariikhda','Date'),'date')+unlockSortHead(ctx,'value',t(ctx,'Qiimaha furitaanka','Unlock value'),t(ctx,'Qiimaha','Value'))
+    : '<th class="uk-col-token">'+t(ctx,'Token','Token')+'</th>'+
+      unlockSortHead(ctx,'date',t(ctx,'Taariikhda','Date'),t(ctx,'Taariikhda','Date'),'date')+
+      '<th class="uk-col-price uk-num uk-hide-sm">'+t(ctx,'Qiimaha','Price')+'</th>'+
+      '<th class="uk-col-amount uk-num uk-hide-sm">'+t(ctx,'Tirada','Amount')+'</th>'+
+      unlockSortHead(ctx,'value',t(ctx,'Qiimaha furitaanka','Unlock value'),t(ctx,'Qiimaha','Value'))+
+      unlockSortHead(ctx,'pct',t(ctx,'% sahayda','% of supply'),t(ctx,'% sahayda','% of supply'));
+  const body=rows.map(r=>{
+    const {sym,name}=unlockTokenParts(r);
     const state=unlockState(r);
-    const value=compactUsd(rowUnlockValue(r));
-    return '<tr class="ed-chart-row unlock-row'+(state.isPast?' is-past':'')+'" data-chart-href="'+escape(tradingViewChartHref('crypto',sym))+'"><td>'+coinChartAnchor(sym,'<span class="unlock-coin">'+coinIcon(sym.toLowerCase())+'<strong>'+escape(r.title)+'</strong></span>')+'</td>'+sourceCell(r)+unlockDetails(ctx,r)+'<td>'+(r.amount===null?'—':compactAmount(r.amount))+'</td><td data-unlock-amount="'+(r.amount??'')+'">'+value+'</td><td>'+unlockSupplyCell(ctx,r)+'</td></tr>';
-  }).join('')+'</tbody></table></div>'+(unlock?'<p class="meta unlock-notes">'+publicLink('https://pattern.plus','Data: PatternPlus')+' · '+publicLink('https://www.coingecko.com/','CoinGecko')+' · '+t(ctx,'Qiimaha waxaa lagu muujiyaa USD. Qiimaha furitaanku waa tirada tokeneed ee lagu dhufto qiimaha ugu dambeeyay. Sahayda wareegaysa, furitaankan iyo qaybta xiran waxaa laga helaa CoinGecko marka la heli karo.','Prices are shown in USD. Unlock value equals the token amount multiplied by its latest quote. Circulating, this unlock, and locked shares use CoinGecko supply figures when available.')+'</p>':'');
+    const value=rowUnlockValue(r);
+    const pct=unlockSupplyPct(r).pct;
+    const tier=unlockTier(pct);
+    const q=compact?'':(' '+(name||'')+' '+sym).toLowerCase();
+    const dateVal=String(r.event_date).replace(/-/g,'');
+    const info=unlockSupplyPct(r);
+    const pill=Number.isFinite(info.pct)?'<span class="uk-pill uk-pill-inline uk-tier-'+tier+'">'+formatUnlockPct(info.pct)+'</span>':'';
+    const valueCell='<td class="uk-num uk-val uk-col-value" data-uk-key="value" data-sort-value="'+(Number.isFinite(value)?value:'')+'">'+compactUsd(value)+pill+'</td>';
+    const dateCell='<td class="uk-col-date" data-uk-key="date" data-sort-value="'+escape(dateVal)+'">'+unlockDateCell(ctx,r)+'</td>';
+    if(compact){
+      return '<tr class="unlock-row uk-tier-'+tier+(state.isPast?' is-past':'')+'" data-ta-q="'+escape((sym+' '+(name||'')).toLowerCase())+'"><td class="uk-col-token">'+unlockTokenCell(r)+'</td>'+dateCell+valueCell+'</tr>';
+    }
+    const symbol=unlockSymbol(r);
+    const quote=rowUnlockQuote(r);
+    const stamp=quote?(r.priceSource||'CoinGecko')+(quote.ts?' · '+unlockStamp(quote.ts):''):'';
+    const price=quote?'<span data-stream="'+(unlockGateSymbols.includes(symbol)?'gate':'')+'" data-time="'+(quote.ts||'')+'" data-unlock-price="'+escape(symbol)+'" title="'+escape(stamp)+'">'+usdPrice(quote.price)+'</span>':'—';
+    return '<tr class="unlock-row uk-tier-'+tier+(state.isPast?' is-past':'')+'" data-ta-q="'+escape((sym+' '+(name||'')+' '+q).toLowerCase())+'">'+
+      '<td class="uk-col-token">'+unlockTokenCell(r)+'</td>'+
+      dateCell+
+      '<td class="uk-num uk-col-price uk-hide-sm">'+price+'</td>'+
+      '<td class="uk-num uk-col-amount uk-hide-sm">'+(r.amount===null?'—':compactAmount(r.amount))+'</td>'+
+      valueCell+
+      '<td class="uk-col-pct" data-uk-key="pct" data-sort-value="'+(Number.isFinite(pct)?pct:'')+'">'+unlockPctCell(ctx,r)+'</td>'+
+    '</tr>';
+  }).join('');
+  const cols=compact?3:6;
+  const search=compact?'':'<div class="uk-toolbar">'+tableSearchBox(ctx,{placeholder:t(ctx,'Raadi token ama calaamad','Search token or ticker')})+'</div>';
+  return '<div class="uk-board" data-uk-table data-table-search>'+search+'<div class="uk-scroll"><table class="uk-table ta-table"><thead><tr>'+head+'</tr></thead><tbody>'+body+(compact?'':tableSearchEmptyRow(ctx,cols))+'</tbody></table></div>'+(compact?'':unlockSortScript()+tableSearchScript())+'</div>';
 }
 async function nextUnlocks(ctx,db){
   if(!enabled(ctx,'unlocks')) return '';
@@ -524,12 +658,15 @@ async function marketPage(ctx,key,db){
     const today=calendarToday('UTC');
     const end=view==='today'?daysAfter(today,1):view==='week'?daysAfter(today,7):'';
     const live=await loadLiveUnlocks();
-    const rows=await unlockRows(db,today,end);
+    const allRows=await unlockRows(db,today,'');
+    let rows=view==='large'?allRows.filter(r=>unlockSupplyPct(r).pct>=1):await unlockRows(db,today,end);
     const monthRows=await unlockRows(db,today,daysAfter(today,30));
-    const toggle=(mode,label)=>'<a href="'+editionHref(ctx,'/unlocks'+(mode?'?view='+mode:''))+'"'+((mode===view||!mode&&!['today','week'].includes(view))?' aria-current="page"':'')+'>'+label+'</a>';
+    const href=(mode)=>editionHref(ctx,'/unlocks'+(mode?'?view='+mode:''));
+    const toggle=(mode,label)=>'<a href="'+href(mode)+'"'+((mode===view||(!mode&&!['today','week','large'].includes(view)))?' aria-current="page"':'')+'>'+label+'</a>';
     const updated=unlockUpdatedLabel(ctx,live);
+    const sourceNote='<p class="uk-source">'+t(ctx,'Isha: ','Source: ')+publicLink('https://pattern.plus','PatternPlus')+' (CC BY 4.0)'+(updated?' <span class="uk-updated">· '+escape(updated)+'</span>':'')+'</p>';
     const emptyLive=live.failed&&!rows.length?'<p class="meta unlock-empty">'+t(ctx,'Xogta furitaanka lama soo dejin karin hadda. Isku day mar kale.','Live unlock data could not be loaded. Try again later.')+'</p>':'';
-    content='<div class="unlock-page"><nav class="calendar-tabs">'+toggle('',t(ctx,'Dhammaan','All upcoming'))+toggle('today',t(ctx,'Maanta','Today'))+toggle('week',t(ctx,'7 maalmood','Next 7 days'))+'</nav>'+(updated?'<p class="meta unlock-updated">'+updated+'</p>':'')+unlockOutlookChart(ctx,monthRows)+emptyLive+scheduleTable(ctx,rows,true)+'<p class="meta unlock-notes">'+t(ctx,'Saamigu waa boqolkiiba wadarta ama ugu badnaan sahayda. Qiimayaasha iyo taariikhuhu waa qiyaas oo si joogto ah ayaa loo cusboonaysiiyaa.','Shares are percentages of total or max supply. Dates and USD values are estimates and update automatically.')+'</p></div>';
+    content='<div class="unlock-page">'+sourceNote+unlockSummaryCards(ctx,allRows)+unlockOutlookChart(ctx,monthRows)+'<nav class="calendar-tabs uk-tabs" aria-label="'+t(ctx,'Shaandheynta furitaanka','Unlock filters')+'">'+toggle('',t(ctx,'Dhammaan','All upcoming'))+toggle('today',t(ctx,'Maanta','Today'))+toggle('week',t(ctx,'7 maalmood','Next 7 days'))+toggle('large',t(ctx,'Furitaan weyn (>1%)','Large unlocks (>1%)'))+'</nav>'+emptyLive+unlockProTable(ctx,rows)+'<p class="meta unlock-notes">'+t(ctx,'Boqolkiiba waa saamiga furitaanka ee sahayda wareegaysa marka la heli karo. Qiimaha furitaanku waa tirada tokeneed ee lagu dhufto qiimaha ugu dambeeyay. Taariikhaha iyo qiimayaashu waa qiyaas, waxaana si joogto ah loo cusboonaysiiyaa. Talo maaliyadeed ma aha — DYOR.','Percentages are the unlock as a share of circulating supply when available. Unlock value equals the token amount multiplied by its latest quote. Dates and USD values are estimates and update automatically. Not financial advice — DYOR.')+' '+publicLink('https://www.coingecko.com/','CoinGecko')+'.</p></div>';
   }
   if(key==='calendar'){
     const range=calendarRange(ctx,calendarToday('America/New_York'));
